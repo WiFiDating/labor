@@ -13,6 +13,13 @@ Alles nur im Arbeitsspeicher – kein Funk, kein Server, keine Platte.
 - Szenarien, Zeitraffer (1×/5×/20×), Kennzahlen, Protokoll zum Kopieren
 - Lauscher-Ansicht: was ein Funkscanner vor dem Herz sieht (wechselnde Kennung)
 
+## Zonen, Grüße, Support (Stand Workplan 8.12.)
+- Zonenkarte Gandia (Café am Busbahnhof, Marktplatz, Beniopa Park) mit Zeitfenstern, Zone teilen, Zone vorschlagen (E-Mail-Entwurf)
+- Tab „Zone": Zonen-Gruß schreiben (80 Zeichen, ein Gruß pro Person und Zone, 48 h, signiert), lesen, melden
+- Zonen-Boten tragen Grüße zwischen Nachbarzonen (Szenario „Gandia")
+- Team-Sperrliste blendet gemeldete Grüße aus; „+12 h" zeigt den Ablauf nach 48 h
+- Support-Profil: feste Zeile oben in den Chats mit „Offiziell"-Zeichen, Name „Support" für Profile gesperrt, alles per E-Mail-Entwurf
+
 ## Grenzen
 Getestet wird Ablauf und Regeln, nicht die echte Funkstrecke (Wi-Fi Direct/BLE: Reichweite, Verbindungsaufbau).
 Dafür braucht es später zwei echte Handys.

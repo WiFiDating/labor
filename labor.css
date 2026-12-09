@@ -91,3 +91,5 @@ input::placeholder,textarea::placeholder{color:var(--sub)}
 #snoop td,#snoop th{padding:3px 4px;border-bottom:1px solid var(--line2);text-align:left}
 .hint{color:var(--sub);font-size:12px;line-height:17px}
 @media(max-width:900px){#lab{width:100%}}
+
+.msgs>*{flex:none}
