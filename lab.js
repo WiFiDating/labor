@@ -6,8 +6,9 @@ const $ = (s, r) => (r || document).querySelector(s);
 
 function reset() {
   W.q = []; W.vt = 0; W.P.clear(); W.logs = []; W.phones = [];
-  W.st = { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0 };
-  W.cfg = Object.assign({ zoneMax: 12, flux: 'aus', proactive: true, flaky: false }, SCEN[LAB.scn].cfg);
+  W.st = { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0 };
+  W.skew = 0; W.board = { bus: [], markt: [], park: [] }; W.blocklist = new Set(); W.blver = 0;
+  W.cfg = Object.assign({ zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true }, SCEN[LAB.scn].cfg);
   const mara = mkPerson({ name: 'Mara', av: 0, age: '25–34', seeks: 'Alle', intent: 'Kennenlernen', interests: ['Kaffee', 'Bücher'], human: 1, x: .5, y: .5 });
   W.P.set(mara.id, mara); LAB.mara = mara; LAB.lea = null;
   if (LAB.two) {
@@ -34,7 +35,7 @@ window.addEventListener('resize', fit);
 
 function stats() {
   const r = W.st.replies, avg = r.length ? Math.round(r.reduce((a, b) => a + b, 0) / r.length / 1000) + ' s' : '–';
-  return [['Zeit im Labor', mmss(W.vt)], ['Herzen gesendet', W.st.hearts], ['Gegenseitige Herzen', W.st.matches], ['Ø erste Antwort', avg], ['Nicht zugestellt', W.st.fails], ['Chats abgebrochen', W.st.aborts], ['Zone betreten', W.st.joins]];
+  return [['Zeit im Labor', mmss(W.vt)], ['Herzen gesendet', W.st.hearts], ['Gegenseitige Herzen', W.st.matches], ['Ø erste Antwort', avg], ['Nicht zugestellt', W.st.fails], ['Chats abgebrochen', W.st.aborts], ['Zone betreten', W.st.joins], ['Grüße geschrieben', W.st.greets], ['Grüße gemeldet', W.st.reports], ['Grüße durch Boten', W.st.relays]];
 }
 function labDraw() {
   const L = $('#lab'), ph = W.phones;
@@ -48,6 +49,11 @@ function labDraw() {
 <div class="lrow"><label>Max. Personen: <b id="zmv">${W.cfg.zoneMax}</b></label><input type="range" min="2" max="20" value="${W.cfg.zoneMax}" id="zmax"></div>
 <div class="lrow"><label>Bots schicken von sich aus Herzen</label><button class="${W.cfg.proactive ? 'on' : ''}" data-l="pro">${W.cfg.proactive ? 'An' : 'Aus'}</button></div>
 <div class="lrow"><label>Wackeliger Funk (alle 30 s, 8 s weg)</label><button class="${W.cfg.flaky ? 'on' : ''}" data-l="flaky">${W.cfg.flaky ? 'An' : 'Aus'}</button></div>
+<h3>Uhrzeit &amp; Grüße</h3>
+<div class="lrow"><label>Jetzt ist</label><select id="clk">${[['Fr', 19.5, 'Fr 19:30 (Café aktiv)'], ['Sa', 10.5, 'Sa 10:30 (Markt aktiv)'], ['So', 11.5, 'So 11:30 (Park aktiv)'], ['Mo', 12, 'Mo 12:00 (nichts aktiv)']].map(([d, h, l]) => `<option value="${d}|${h}" ${W.clock.day === d ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+<div class="lrow"><label>Grüße von Bots</label><button class="${W.cfg.botGreets ? 'on' : ''}" data-l="bgreet">${W.cfg.botGreets ? 'An' : 'Aus'}</button></div>
+<div class="lrow"><button data-l="skew">+12 h springen (Ablauf 48 h)</button><button data-l="badgreet">Bot: unpassender Gruß</button><button data-l="blocklist">Team: Sperrliste ausliefern</button></div>
+<div id="boards" class="hint"></div>
 <h3>Zweites Handy</h3><div class="lrow"><label>Lea als zweites echtes Handy</label><button class="${LAB.two ? 'on' : ''}" data-l="two">${LAB.two ? 'An' : 'Aus'}</button></div>
 ${LAB.lea ? `<div class="lrow"><label>Abstand Mara–Lea: <b id="dmv">${dist(LAB.mara, LAB.lea).toFixed(2)}</b></label><input type="range" min="0.05" max="1" step="0.05" value="${dist(LAB.mara, LAB.lea).toFixed(2)}" id="dsl"></div><div class="hint">Ring 1 &lt; 0,22 · Ring 2 &lt; 0,45 · Ring 3 &lt; 0,8 · darüber außer Reichweite</div>` : ''}
 <h3>Störungen</h3>${hum.map(h => `<div class="lrow"><label>${h.name}</label><button class="${!h.link ? 'on' : ''}" data-l="link" data-id="${h.id}">Funk weg</button><button class="${h.bg ? 'on' : ''}" data-l="bg" data-id="${h.id}">App im Hintergrund</button></div>`).join('')}
@@ -61,7 +67,7 @@ ${LAB.lea ? `<div class="lrow"><label>Abstand Mara–Lea: <b id="dmv">${dist(LAB
 function botList() {
   const el = $('#botList'); if (!el) return;
   const bs = bots();
-  el.innerHTML = bs.length ? bs.map(b => `<div class="bot"><div class="lrow" style="margin:0"><span class="bn">${esc(b.name)}</span><span class="hint">${esc(b.age)} · sucht ${esc(b.seeks)}</span></div><div class="lrow" style="margin:4px 0 0"><select data-l="style" data-id="${b.id}">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}" ${b.bot.style === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><button data-l="botheart" data-id="${b.id}">♥ an Mara</button><button data-l="botleave" data-id="${b.id}">Geht</button></div></div>`).join('') : '<div class="hint">Keine Bots.</div>';
+  el.innerHTML = bs.length ? bs.map(b => `<div class="bot"><div class="lrow" style="margin:0"><span class="bn">${esc(b.name)}</span><span class="hint">${esc(zoneOf(b.zone).name)}${b.courier ? ' · Bote' : ''} · ${esc(b.age)} · sucht ${esc(b.seeks)}</span></div><div class="lrow" style="margin:4px 0 0"><select data-l="style" data-id="${b.id}">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}" ${b.bot.style === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><button data-l="botheart" data-id="${b.id}">♥ an Mara</button><button data-l="botleave" data-id="${b.id}">Geht</button></div></div>`).join('') : '<div class="hint">Keine Bots.</div>';
 }
 function tickLab() {
   const s = $('#stats'); if (s) s.innerHTML = stats().map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
@@ -70,6 +76,7 @@ function tickLab() {
     const rows = people().filter(discoverable);
     sn.innerHTML = rows.length ? `<table><tr><th>Kennung</th><th>Avatar</th><th>Name</th><th>Alter</th><th>seit</th></tr>${rows.map(p => `<tr><td>${p.beacon}</td><td>${AVS[p.av % 8].n}</td><td>${esc(p.name || '–')}</td><td>${esc(p.age)}</td><td>${p.s.rotate ? mmss(W.vt - p.beaconSince) : '<span style="color:#ff8a8a">' + mmss(W.vt - p.beaconSince) + ' (gleich!)</span>'}</td></tr>`).join('')}</table>` : '<div class="hint">Niemand sendet.</div>';
   }
+  const bd = $('#boards'); if (bd) bd.innerHTML = ZONES.map(z => `${esc(z.name)}: ${boardOf(z.id).length} Gruß/Grüße`).join('<br>') + (W.blver ? `<br>Sperrliste v${W.blver}` : '');
   const dm = $('#dmv'); if (dm && LAB.lea) dm.textContent = dist(LAB.mara, LAB.lea).toFixed(2);
 }
 function logLine(e) {
@@ -93,6 +100,10 @@ document.addEventListener('click', e => {
   if (a === 'two') { LAB.two = !LAB.two; reset(); return; }
   if (a === 'link') { const p = W.P.get(id); p.link = !p.link; W.L(`📡 Funk bei ${p.name} ${p.link ? 'wieder da' : 'weg'}`, p.link ? 'g' : 'w'); redraw(p); labDraw(); return; }
   if (a === 'bg') { const p = W.P.get(id); p.bg = !p.bg; if (!p.bg) p.bgNotes = []; W.L(`🔒 ${p.name}: App ${p.bg ? 'im Hintergrund' : 'wieder offen'}`); redraw(p); labDraw(); return; }
+  if (a === 'bgreet') { W.cfg.botGreets = !W.cfg.botGreets; labDraw(); return; }
+  if (a === 'skew') { W.skew += 12 * HOUR; W.L('⏩ +12 h (Grüße altern)'); for (const h of humans()) redraw(h); tickLab(); return; }
+  if (a === 'blocklist') { applyBlocklist(); tickLab(); return; }
+  if (a === 'badgreet') { const z = LAB.mara.zone; const bt = bots().find(x => x.zone === z && !x.courier && !myGreet(x)) || addBot(null, 'freundlich', { zone: z }); postGreet(bt, '[Test: unpassender Gruß]'); return; }
   if (a === 'addbot') { addBot(null, 'freundlich'); return; }
   if (a === 'botheart') { const bt = W.P.get(id); if (bt && LAB.mara.inZone) sendHeart(bt, LAB.mara); return; }
   if (a === 'botleave') { const bt = W.P.get(id); if (bt) leaveZone(bt, 'Lab'); return; }
@@ -103,6 +114,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'clk') { const [d, h] = t.value.split('|'); W.clock = { day: d, h: +h }; W.L(`🕒 Uhrzeit im Labor: ${d} ${h}`); for (const h2 of humans()) redraw(h2); }
   if (t.dataset.l === 'style') { const bt = W.P.get(t.dataset.id); if (bt) { Object.assign(bt.bot, STYLES[t.value], { style: t.value }); W.L(`${bt.name}: Verhalten → ${STYLES[t.value].label}`); } }
 });
 document.addEventListener('input', e => {

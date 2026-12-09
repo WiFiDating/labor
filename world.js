@@ -27,11 +27,25 @@ const AVS = [
 ];
 const avatar = (i, size) => `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><circle cx="32" cy="32" r="30" fill="${AVS[i % AVS.length].c}"/>${AVS[i % AVS.length].f}</svg>`;
 
+/* ---------- Zonen (Startstadt Gandia) ---------- */
+const ZONES = [
+  { id: 'bus', name: 'Café am Busbahnhof', kind: 'Café', day: 'Fr', from: 19, to: 22, x: 62, y: 38, nb: ['markt'] },
+  { id: 'markt', name: 'Marktplatz', kind: 'Platz', day: 'Sa', from: 10, to: 13, x: 38, y: 62, nb: ['bus', 'park'] },
+  { id: 'park', name: 'Beniopa Park', kind: 'Park', day: 'So', from: 11, to: 14, x: 78, y: 74, nb: ['markt'] },
+];
+const zoneOf = id => ZONES.find(z => z.id === id) || ZONES[0];
+const winText = z => `${z.day} ${z.from}–${z.to} Uhr`;
+const isOpen = z => W.clock.day === z.day && W.clock.h >= z.from && W.clock.h < z.to;
+const HOUR = 3600000, GREET_LIFE = 48 * HOUR;
+const now = () => W.vt + W.skew;
+const GREETS = ['Schönen Abend an alle! Ich sitze am Fenster.', 'Heute Spieleabend, wer hat Lust?', 'Neu in Gandia, freue mich über Tipps.', 'Bringe Kuchen mit, ehrlich.', 'Wer kennt die beste Horchata?', 'Spaziergang um 18 Uhr, alle willkommen.'];
+
 /* ---------- Welt ---------- */
 const W = {
-  vt: 0, speed: 1, paused: false, q: [], qid: 0, P: new Map(), phones: [], logs: [],
-  st: { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0 },
-  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false },
+  vt: 0, skew: 0, speed: 1, paused: false, q: [], qid: 0, P: new Map(), phones: [], logs: [],
+  clock: { day: 'Fr', h: 19.5 }, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
+  st: { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0 },
+  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true },
   after(ms, fn) { const e = { t: W.vt + ms, fn, id: ++W.qid }; W.q.push(e); return e; },
   step(dt) {
     if (W.paused) return;
@@ -47,7 +61,7 @@ let PID = 0;
 const DEFAULT_S = () => ({ trusted: true, reach: 'Mittel', onlyAfterHeart: true, seeks: 'Alle', hideEmpty: false, rotate: true, bt: true, bgSearch: false, interval: 'Normal', notifNew: true, notifHeart: true, notifMsg: true, autoDel: false, wifiOnly: true, lock: true, shots: false });
 function mkPerson(o) {
   return Object.assign({
-    id: 'p' + (++PID), name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '',
+    id: 'p' + (++PID), zone: 'bus', name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '',
     inZone: false, visible: true, paused: false, x: .5, y: .5, bot: null, human: false, phone: null,
     sent: new Set(), got: new Set(), match: new Set(), blocked: new Set(), chats: new Map(), known: new Map(), pend: new Set(),
     link: true, bg: false, s: DEFAULT_S(), beacon: hex(), beaconSince: 0, bgNotes: [],
@@ -61,14 +75,14 @@ const discoverable = p => p.inZone && p.visible && !p.paused && p.link && !(p.bg
 const seeksOK = (seeks, o) => seeks === 'Alle' || !o.gender || (seeks === 'Frauen' && o.gender === 'Frau') || (seeks === 'Männer' && o.gender === 'Mann');
 const isEmpty = o => !o.sentence && !o.interests.length && !o.gender;
 function canSee(v, o) {
-  if (v === o || !v.inZone || !v.link || (v.bg && !v.s.bgSearch) || !discoverable(o) || v.blocked.has(o.id) || o.blocked.has(v.id)) return false;
+  if (v === o || v.zone !== o.zone || !v.inZone || !v.link || (v.bg && !v.s.bgSearch) || !discoverable(o) || v.blocked.has(o.id) || o.blocked.has(v.id)) return false;
   const r = ringOf(dist(v, o));
   if (r < 0 || r > REACH[v.s.reach]) return false;
   if (!seeksOK(v.s.seeks, o)) return false;
   if (v.s.hideEmpty && isEmpty(o)) return false;
   return true;
 }
-const linkOK = (a, b) => a.inZone && b.inZone && a.link && b.link && dist(a, b) < .8 && !(b.bg && !b.s.bgSearch);
+const linkOK = (a, b) => a.zone === b.zone && a.inZone && b.inZone && a.link && b.link && dist(a, b) < .8 && !(b.bg && !b.s.bgSearch);
 const redraw = p => { if (p && p.phone) p.phone.render(); };
 const people = () => [...W.P.values()];
 const bots = () => people().filter(p => p.bot);
@@ -85,10 +99,11 @@ function notify(p, text, kind) {
 }
 
 /* ---------- Zone betreten / verlassen ---------- */
-function enterZone(p, visible) {
+function enterZone(p, visible, zone) {
+  if (zone) p.zone = zone;
   p.inZone = true; p.visible = visible; p.known.clear(); p.pend.clear(); p.beaconSince = W.vt;
   if (p.human) W.st.joins++;
-  W.L(`${p.name || 'Gast'} betritt die Zone${visible ? '' : ' (nur zuschauen)'}`);
+  W.L(`${p.name || 'Gast'} betritt ${zoneOf(p.zone).name}${visible ? '' : ' (nur zuschauen)'}`);
   redraw(p);
 }
 function leaveZone(p, why) {
@@ -187,8 +202,8 @@ function addBot(tpl, style, opts) {
   if (!tpl) return null;
   const st = STYLES[style || 'freundlich'];
   const b = mkPerson(Object.assign({}, tpl, { interests: [...tpl.interests], bot: Object.assign({ style: style || 'freundlich', sent: 0 }, st), x: rnd(.1, .9), y: rnd(.1, .9) }, opts || {}));
-  b.inZone = true; b.visible = true; W.P.set(b.id, b);
-  W.L(`${b.name} betritt die Zone (Bot: ${st.label})`);
+  b.inZone = true; b.visible = true; b.carry = []; W.P.set(b.id, b);
+  W.L(`${b.name} betritt ${zoneOf(b.zone).name} (Bot: ${st.label}${b.courier ? ', Bote' : ''})`);
   if (W.onBots) W.onBots();
   return b;
 }
@@ -233,6 +248,56 @@ function botReply(bot, human, text) {
   });
 }
 
+/* ---------- Zonen-Grüße & Boten ---------- */
+const greetAge = g => now() - g.t0;
+const greetAlive = g => greetAge(g) < GREET_LIFE && !W.blocklist.has(g.id);
+const boardOf = zid => W.board[zid].filter(greetAlive);
+function myGreet(p) { return W.board[p.zone].find(g => g.authorId === p.id && greetAlive(g)); }
+function postGreet(p, text) {
+  text = (text || '').trim().slice(0, 80);
+  if (!text || myGreet(p) || !p.inZone) return null;
+  const g = { id: hex(), zone: p.zone, authorId: p.id, name: p.name || 'Gast', av: p.av, text, t0: now(), via: 'direct', origin: p.zone, hops: 0, reports: 0 };
+  W.board[p.zone].push(g); W.st.greets++;
+  W.L(`📣 Gruß in ${zoneOf(p.zone).name} von ${g.name}: ${text}`, 'g');
+  for (const b of bots()) if (b.courier && b.inZone && b.zone === p.zone) b.carry.push(g);
+  for (const h of humans()) redraw(h);
+  return g;
+}
+function reportGreet(p, g) {
+  if (g.reportedBy && g.reportedBy.has(p.id)) return false;
+  (g.reportedBy = g.reportedBy || new Set()).add(p.id); g.reports++; W.st.reports++;
+  W.L(`🚩 ${p.name} meldet Gruß ${g.id} (${g.name}) per E-Mail an das Support-Profil`, 'w');
+  return true;
+}
+function applyBlocklist() {
+  let n = 0;
+  for (const z of Object.keys(W.board)) for (const g of W.board[z]) if (g.reports > 0 && !W.blocklist.has(g.id)) { W.blocklist.add(g.id); n++; }
+  W.blver++; W.L(`🛡 Sperrliste v${W.blver} ausgeliefert: ${n} Gruß/Grüße ausgeblendet`, 'g');
+  for (const h of humans()) redraw(h);
+  return n;
+}
+function syncCourier(b) {
+  const z = b.zone, board = W.board[z];
+  const had = new Set(board.map(g => g.id));
+  for (const g of b.carry) if (greetAlive(g) && !had.has(g.id) && g.hops < 3) {
+    board.push(Object.assign({}, g, { via: 'Bote', hops: g.hops + 1, reports: g.reports }));
+    W.st.relays++; W.L(`🚌 ${b.name} bringt Gruß von ${g.name} nach ${zoneOf(z).name} (aus ${zoneOf(g.origin).name})`, 'g');
+  }
+  const have = new Set(b.carry.map(g => g.id));
+  for (const g of board) if (greetAlive(g) && !have.has(g.id)) b.carry.push(g);
+  b.carry = b.carry.filter(greetAlive);
+  for (const h of humans()) if (h.zone === z) redraw(h);
+}
+function moveCourier(b) {
+  const z = zoneOf(b.zone); const target = pick(z.nb);
+  for (const [oid, c] of b.chats) { const o = W.P.get(oid); const oc = o && o.chats.get(b.id); if (oc && !oc.ended) { oc.ended = true; W.st.aborts++; W.L(`⚠ Chat ${o.name}↔${b.name} abgebrochen (${b.name} ist weg)`, 'w'); notify(o, `${b.name} hat die Zone verlassen. Der Chat wird gelöscht.`, 'warn'); redraw(o); } }
+  b.chats.clear(); b.sent.clear(); b.got.clear(); b.match.clear();
+  for (const o of people()) { if (o === b) continue; o.got.delete(b.id); o.sent.delete(b.id); o.match.delete(b.id); o.known.delete(b.id); o.pend.delete(b.id); if (o.human) redraw(o); }
+  W.L(`🚌 Bote ${b.name} geht von ${z.name} nach ${zoneOf(target).name}`);
+  b.zone = target; b.x = rnd(.2, .8); b.y = rnd(.2, .8);
+  syncCourier(b); if (W.onBots) W.onBots();
+}
+
 /* ---------- Dauerhafte Hintergrundprozesse ---------- */
 function loops() {
   /* Entdeckung: jedes Handy "findet" Leute verzögert (Intervall, Bluetooth) */
@@ -272,7 +337,7 @@ function loops() {
     const iv = { aus: 0, mittel: 12000, hoch: 4000 }[W.cfg.flux];
     if (iv) {
       const bs = bots();
-      if (Math.random() < .5 && bs.length < W.cfg.zoneMax) addBot(null, pick(['freundlich', 'freundlich', 'schuechtern', 'langsam']));
+      if (Math.random() < .5 && bs.length < W.cfg.zoneMax) addBot(null, pick(['freundlich', 'freundlich', 'schuechtern', 'langsam']), { zone: (humans().find(h => h.inZone) || { zone: 'bus' }).zone });
       else { const free = bs.filter(b => ![...b.chats.values()].some(c => !c.ended)); if (free.length && bs.length > 1) leaveZone(pick(free), 'geht'); }
     }
     W.after(iv || 2000, flux);
@@ -282,11 +347,29 @@ function loops() {
     if (W.cfg.proactive) {
       for (const h of humans()) {
         if (!discoverable(h)) continue;
-        const c = bots().filter(b => !b.sent.has(h.id) && !h.blocked.has(b.id) && botCompat(b, h) && ringOf(dist(b, h)) >= 0 && b.bot.heartBack > 0);
+        const c = bots().filter(b => b.zone === h.zone && !b.sent.has(h.id) && !h.blocked.has(b.id) && botCompat(b, h) && ringOf(dist(b, h)) >= 0 && b.bot.heartBack > 0);
         if (c.length) { sendHeart(pick(c), h); break; }
       }
     }
     W.after(rnd(15000, 30000), pro);
+  })();
+  /* Boten wechseln die Zone und gleichen Grüße ab */
+  (function courier() {
+    for (const b of bots()) if (b.courier && b.inZone) { if (Math.random() < .35) moveCourier(b); else syncCourier(b); }
+    W.after(20000, courier);
+  })();
+  /* Bots hinterlassen Grüße */
+  (function bg() {
+    if (W.cfg.botGreets) {
+      const c = bots().filter(b => !b.courier && !myGreet(b));
+      if (c.length) { const b = pick(c); postGreet(b, pick(GREETS)); }
+    }
+    W.after(rnd(25000, 50000), bg);
+  })();
+  /* Abgelaufene Grüße aufräumen */
+  (function prune() {
+    for (const z of Object.keys(W.board)) { const before = W.board[z].length; W.board[z] = W.board[z].filter(g => greetAge(g) < GREET_LIFE); if (W.board[z].length < before) { W.L(`🧹 ${before - W.board[z].length} Gruß/Grüße in ${zoneOf(z).name} nach 48 h gelöscht`); for (const h of humans()) redraw(h); } }
+    W.after(5000, prune);
   })();
   /* Funk wackelt (Szenario) */
   (function flaky() {
@@ -302,5 +385,11 @@ const SCEN = {
   voll: { label: 'Volles Café (12 Leute, viel Bewegung)', cfg: { flux: 'hoch', zoneMax: 14 }, setup() { POOL.slice(0, 12).forEach((t, i) => addBot(t, ['freundlich', 'schuechtern', 'langsam', 'zurueck'][i % 4])); } },
   ghost: { label: 'Geghostet', cfg: { flux: 'aus' }, setup() { addBot(POOL[0], 'ghost'); addBot(POOL[1], 'ghost'); addBot(POOL[4], 'zurueck'); addBot(POOL[7], 'zurueck'); } },
   geht: { label: 'Lea geht mitten im Chat', cfg: { flux: 'aus' }, setup() { addBot(POOL[0], 'geht'); addBot(POOL[1], 'freundlich'); } },
+  gandia: { label: 'Gandia: 3 Zonen mit Boten', cfg: { flux: 'aus', botGreets: true }, setup() {
+    addBot(POOL[0], 'freundlich', { zone: 'bus' }); addBot(POOL[1], 'langsam', { zone: 'bus' });
+    addBot(POOL[2], 'schuechtern', { zone: 'markt' }); addBot(POOL[4], 'freundlich', { zone: 'markt' });
+    addBot(POOL[7], 'freundlich', { zone: 'park' }); addBot(POOL[9], 'langsam', { zone: 'park' });
+    addBot(POOL[11], 'freundlich', { zone: 'markt', courier: true }); addBot(POOL[13], 'freundlich', { zone: 'park', courier: true });
+  } },
   funk: { label: 'Wackeliger Funk', cfg: { flux: 'aus', flaky: true }, setup() { addBot(POOL[0], 'freundlich'); addBot(POOL[4], 'freundlich'); addBot(POOL[7], 'langsam'); } },
 };
