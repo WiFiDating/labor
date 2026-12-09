@@ -7,7 +7,7 @@ const $ = (s, r) => (r || document).querySelector(s);
 function reset() {
   W.q = []; W.vt = 0; W.P.clear(); W.logs = []; W.phones = [];
   W.st = { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 };
-  W.skew = 0; W.board = { bus: [], markt: [], park: [] }; W.blocklist = new Set(); W.blver = 0;
+  W.skew = 0; W.board = { bus: [], markt: [], park: [] }; W.blocklist = new Set(); W.blver = 0; W.holds = [];
   W.cfg = Object.assign({ zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true }, SCEN[LAB.scn].cfg);
   const mara = mkPerson({ name: 'Mara', av: 0, age: '25–34', seeks: 'Alle', intent: 'Kennenlernen', interests: ['Kaffee', 'Bücher'], human: 1, x: .5, y: .5 });
   W.P.set(mara.id, mara); LAB.mara = mara; LAB.lea = null;
@@ -143,5 +143,7 @@ document.addEventListener('input', e => {
 });
 
 let last = performance.now();
-setInterval(() => { const n = performance.now(); W.step(Math.min(500, n - last)); last = n; }, 100);
+let lastSec = 0;
+setInterval(() => { const n = performance.now(); W.step(Math.min(500, n - last)); last = n;
+  if (n - lastSec > 1000) { lastSec = n; for (const h of humans()) if (h.phone && (h.phone.screen === 'join' || h.phone.waitShown)) h.phone.render(); } }, 100);
 reset();

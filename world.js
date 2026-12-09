@@ -43,7 +43,7 @@ const GREETS = ['Schönen Abend an alle! Ich sitze am Fenster.', 'Heute Spieleab
 /* ---------- Welt ---------- */
 const W = {
   vt: 0, skew: 0, speed: 1, paused: false, q: [], qid: 0, P: new Map(), phones: [], logs: [],
-  clock: { day: 'Fr', h: 19.5 }, android: 13, internet: true, zoneAge: 0, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
+  clock: { day: 'Fr', h: 19.5 }, holds: [], android: 13, internet: true, zoneAge: 0, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
   st: { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 },
   cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true },
   after(ms, fn) { const e = { t: W.vt + ms, fn, id: ++W.qid }; W.q.push(e); return e; },
@@ -132,17 +132,34 @@ function notify(p, text, kind) {
   redraw(p);
 }
 
+
+/* ---------- Zonenplaetze: max. Personen, 5 Min Sperre nach Weggang ---------- */
+const SEAT_HOLD = 5 * 60000, GPS_EVERY = 15 * 60000;
+const zoneCount = zone => people().filter(p => p.inZone && p.visible && p.zone === zone).length;
+function seatInfo(zone, pid) {
+  W.holds = W.holds.filter(h => h.until > W.vt);
+  const hs = W.holds.filter(h => h.zone === zone), others = hs.filter(h => h.owner !== pid);
+  const n = zoneCount(zone), max = W.cfg.zoneMax, free = max - n - others.length;
+  const next = others.length ? Math.min(...others.map(h => h.until)) : null;
+  const own = hs.some(h => h.owner === pid);
+  return { n, occ: n + others.length, max, ok: free > 0, own, wait: next == null ? null : Math.max(0, next - W.vt) };
+}
+const seatsFree = zone => { const i = seatInfo(zone, -1); return i.max - i.n - W.holds.filter(h => h.zone === zone).length; };
+function clockAfter(ms) { let h = W.clock.h + ms / 3600000; h = h % 24; const hh = Math.floor(h), mm = Math.ceil((h - hh) * 60); return String(mm === 60 ? hh + 1 : hh).padStart(2, '0') + ':' + String(mm === 60 ? 0 : mm).padStart(2, '0'); }
+
 /* ---------- Zone betreten / verlassen ---------- */
 function enterZone(p, visible, zone) {
   if (zone) p.zone = zone;
   p.inZone = true; p.visible = visible; p.known.clear(); p.pend.clear(); p.beaconSince = W.vt;
+  W.holds = W.holds.filter(h => h.owner !== p.id); p.gpsLast = W.vt; p.gpsDue = W.vt + GPS_EVERY; p.gpsAsk = false;
   if (p.human) W.st.joins++;
   W.L(`${p.name || 'Gast'} betritt ${zoneOf(p.zone).name}${visible ? '' : ' (nur zuschauen)'}`);
   redraw(p);
 }
 function leaveZone(p, why) {
   if (!p.inZone) return;
-  p.inZone = false;
+  p.inZone = false; p.gpsAsk = false;
+  if (p.visible) { W.holds.push({ zone: p.zone, until: W.vt + SEAT_HOLD, owner: p.id }); W.L(`⏳ Platz in ${zoneOf(p.zone).name} bleibt 5 Min gesperrt (${p.name} ist weg)`); }
   for (const [oid, c] of p.chats) {
     const o = W.P.get(oid); const oc = o && o.chats.get(p.id);
     if (oc && !oc.ended) { oc.ended = true; W.st.aborts++; W.L(`⚠ Chat ${o.name}↔${p.name} abgebrochen (${p.name} ist weg)`, 'w'); notify(o, `${p.name} hat die Zone verlassen. Der Chat wird gelöscht.`, 'warn'); redraw(o); }
@@ -338,6 +355,11 @@ function moveCourier(b) {
 
 /* ---------- Dauerhafte Hintergrundprozesse ---------- */
 function loops() {
+  /* Standort-Abgleich alle 15 Min (nur mit Standort-Erlaubnis) */
+  (function gps() {
+    for (const v of humans()) if (v.inZone && v.perm.loc === 'granted' && !v.gpsAsk && W.vt >= v.gpsDue) { v.gpsAsk = true; W.L(`📍 ${v.name}: GPS kurz aktiv, Rückfrage "noch in der Zone?"`); notify(v, '📍 GPS war kurz an: Bist du noch in der Zone?', ''); redraw(v); }
+    W.after(1000, gps);
+  })();
   /* Entdeckung: jedes Handy "findet" Leute verzögert (Intervall, Bluetooth) */
   (function disc() {
     const base = { Sparsam: 8000, Normal: 3000, Schnell: 1000 };
@@ -385,7 +407,7 @@ function loops() {
     const iv = { aus: 0, mittel: 12000, hoch: 4000 }[W.cfg.flux];
     if (iv) {
       const bs = bots();
-      if (Math.random() < .5 && bs.length < W.cfg.zoneMax) addBot(null, pick(['freundlich', 'freundlich', 'schuechtern', 'langsam']), { zone: (humans().find(h => h.inZone) || { zone: 'bus' }).zone });
+      if (Math.random() < .5 && seatsFree((humans().find(h => h.inZone) || { zone: 'bus' }).zone) > 0) addBot(null, pick(['freundlich', 'freundlich', 'schuechtern', 'langsam']), { zone: (humans().find(h => h.inZone) || { zone: 'bus' }).zone });
       else { const free = bs.filter(b => ![...b.chats.values()].some(c => !c.ended)); if (free.length && bs.length > 1) leaveZone(pick(free), 'geht'); }
     }
     W.after(iv || 2000, flux);
@@ -430,7 +452,7 @@ function loops() {
 const SCEN = {
   leer: { label: 'Leere Zone', cfg: {}, setup() {} },
   ruhig: { label: 'Ruhiges Café (3 Leute)', cfg: { flux: 'aus' }, setup() { addBot(POOL[0], 'freundlich'); addBot(POOL[1], 'langsam'); addBot(POOL[2], 'schuechtern'); } },
-  voll: { label: 'Volles Café (12 Leute, viel Bewegung)', cfg: { flux: 'hoch', zoneMax: 14 }, setup() { POOL.slice(0, 12).forEach((t, i) => addBot(t, ['freundlich', 'schuechtern', 'langsam', 'zurueck'][i % 4])); } },
+  voll: { label: 'Volles Café (12 Leute = besetzt, viel Bewegung)', cfg: { flux: 'hoch', zoneMax: 12 }, setup() { POOL.slice(0, 12).forEach((t, i) => addBot(t, ['freundlich', 'schuechtern', 'langsam', 'zurueck'][i % 4])); } },
   ghost: { label: 'Geghostet', cfg: { flux: 'aus' }, setup() { addBot(POOL[0], 'ghost'); addBot(POOL[1], 'ghost'); addBot(POOL[4], 'zurueck'); addBot(POOL[7], 'zurueck'); } },
   geht: { label: 'Lea geht mitten im Chat', cfg: { flux: 'aus' }, setup() { addBot(POOL[0], 'geht'); addBot(POOL[1], 'freundlich'); } },
   gandia: { label: 'Gandia: 3 Zonen mit Boten', cfg: { flux: 'aus', botGreets: true }, setup() {
