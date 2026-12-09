@@ -36,6 +36,10 @@ Alles nur im Arbeitsspeicher – kein Funk, kein Server, keine Platte.
 ## Zone nicht erreichbar (Testregel)
 Findet das Handy 30 s lang keine Gegenstelle, geht es zurück zur Zonenübersicht (im Labor abschaltbar).
 
+## Besetzte Zone und GPS-Rückfrage
+Max. 12 Personen pro Zone (Regler im Labor). Ist die Zone voll, zeigt das Handy "besetzt", die Wartezeit als Countdown mit Uhrzeit und lässt nur Zuschauen zu. Wer geht, hält seinen Platz 5 Minuten (Funkprobleme), für ihn selbst bleibt er reserviert. Szenario "Volles Café" startet besetzt.
+GPS: nach dem Betreten gleicht das Handy den Standort ab und bleibt 15 Minuten aus. Dann fragt die App "Bist du noch hier?" (Ja / Neu bestimmen / Weg). Im Zonen-Tab steht, wann zuletzt und wann als Nächstes abgeglichen wird. Ohne Standort-Erlaubnis gibt es keinen GPS-Abgleich.
+
 ## Systemschrift
 Labor-Schalter "Systemschrift" (Normal / 1,3× / 2×) skaliert alle Handy-Texte inkl. Zeilenhöhe, Feldhöhen bleiben fix. So sieht man, wo bei großer Android-Schrift etwas abgeschnitten wird oder umbricht. In der echten App `sp` statt `px` nutzen.
 

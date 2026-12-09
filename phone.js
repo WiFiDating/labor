@@ -80,7 +80,8 @@ class Phone {
     else if (this.tab === 'herzen') inner = this.herzenHtml();
     else if (this.tab === 'chats') inner = this.chatsHtml();
     else inner = this.profilTabHtml();
-    return `<div class="scroll" style="padding:28px 20px 20px">${inner}</div>${this.nav()}`;
+    const gps = p.gpsAsk ? `<div style="position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:24px;z-index:20"><div class="card pad col" style="gap:10px;width:100%;background:#1b1f4d"><span style="font-size:calc(18px*var(--fs,1));font-weight:700">📍 GPS war kurz aktiv</span><span class="sub">Bist du noch im Bereich „${esc(zoneOf(p.zone).name)}“? Dein Standort bleibt auf dem Handy und wird nie an ein Profil geknüpft.</span><button class="btn s" data-act="gpsyes">Ja, noch hier</button><button class="btn ghost s" data-act="gpsnow">Standort neu bestimmen</button><button class="btn red" data-act="gpsno">Nein, ich bin weg</button></div></div>` : '';
+    return `<div class="scroll" style="padding:28px 20px 20px">${inner}</div>${this.nav()}${gps}`;
   }
   radarHtml() {
     const p = this.p, list = this.radarPeople();
@@ -165,7 +166,13 @@ ${sec('Gegenseitig', mat, o => this.personRow(o, { sub: 'Chat offen', btn: `<but
     return `<h1>${esc(z.name)}</h1><div class="row" style="margin-top:8px;gap:8px">${this.zoneBadge(z)}<span class="small">${p.visible ? 'sichtbar' : 'nur zuschauen'}</span></div>
 <p class="t" style="font-size:calc(15px*var(--fs,1))">Grüße sind öffentlich und bleiben auf den Handys in der Zone. Boten tragen sie zu Nachbarzonen.</p>
 <h2 class="sec">Grüße (${list.length})</h2><div class="card">${rows}</div><h2 class="sec">Dein Gruß</h2>${form}
-<h2 class="sec">Zone</h2><div class="col" style="gap:10px"><button class="btn ghost" data-act="go" data-s="zones">Zonenkarte</button><button class="btn ghost" data-act="share" data-id="${z.id}">Zone teilen</button></div>`;
+<h2 class="sec">Standort</h2>${this.gpsCard()}<h2 class="sec">Zone</h2><div class="col" style="gap:10px"><button class="btn ghost" data-act="go" data-s="zones">Zonenkarte</button><button class="btn ghost" data-act="share" data-id="${z.id}">Zone teilen</button></div>`;
+  }
+  gpsCard() {
+    const p = this.p;
+    if (p.perm.loc !== 'granted') return `<div class="card pad sub">Standort ist aus. Du hast die Zone von Hand gewählt, GPS wird nicht benutzt.</div>`;
+    const ago = Math.floor((W.vt - p.gpsLast) / 60000), nxt = Math.max(0, Math.ceil((p.gpsDue - W.vt) / 60000));
+    return `<div class="card pad col" style="gap:8px"><span class="sub">GPS ist nur kurz an: zuletzt vor ${ago} Min, nächster Abgleich in ${nxt} Min. Dann fragt die App, ob du noch hier bist.</span><button class="btn ghost s" data-act="gpsnow">Standort jetzt aktualisieren</button></div>`;
   }
   zonesHtml() {
     const p = this.p;
@@ -277,6 +284,12 @@ ${sec('Gegenseitig', mat, o => this.personRow(o, { sub: 'Chat offen', btn: `<but
     if (W.zoneAge <= 30) return '';
     return `<div class="card pad col" style="margin-top:12px;gap:8px;border-color:#ffd36e"><span style="font-weight:700">Zonenliste veraltet</span><span class="sub">Zuletzt aktualisiert vor ${W.zoneAge} Tagen. Orte und Zeitfenster stimmen vielleicht nicht mehr. Aktualisieren braucht kurz Internet (GitHub sieht dabei deine IP-Adresse).</span><button class="chip" style="height:36px;padding:0 14px;font-size:calc(14px*var(--fs,1))" data-act="zrefresh">Jetzt aktualisieren</button></div>`;
   }
+  seatBlock() {
+    const s = seatInfo(this.zid, this.p.id); this.waitShown = !s.ok;
+    if (s.ok) return `${s.own ? '<div class="card hi pad" style="font-size:calc(14px*var(--fs,1));line-height:calc(20px*var(--fs,1))">Dein Platz ist noch für dich reserviert.</div>' : ''}<button class="btn" data-act="enter" data-v="1">Zone betreten</button>`;
+    const when = s.wait == null ? 'Sobald jemand geht, wird nach 5 Minuten ein Platz frei.' : `Nächster Platz frei in ${Math.floor(s.wait / 60000)}:${String(Math.floor(s.wait / 1000) % 60).padStart(2, '0')} Min (ca. ${clockAfter(s.wait)} Uhr).`;
+    return `<div class="card hi pad col" style="gap:6px;border-color:#ffd36e"><span style="font-weight:700">Zone besetzt (${s.occ} von ${s.max})</span><span class="sub">${when} Wer geht, hält seinen Platz 5 Minuten, falls nur der Funk gehakt hat. Du kannst solange zuschauen.</span></div><button class="btn" disabled style="opacity:.45" aria-disabled="true">Zone betreten (besetzt)</button>`;
+  }
   /* Beitritt */
   joinHtml() {
     const p = this.p;
@@ -287,7 +300,7 @@ ${this.staleBanner()}${isOpen(zoneOf(this.zid)) ? '' : `<div class="card hi pad"
 <h1 style="margin-top:20px;font-size:calc(32px*var(--fs,1));line-height:calc(38px*var(--fs,1))">Willkommen in der Zone</h1><p class="t">Hier nutzen Menschen WiFiDating. Dein Handy verbindet sich direkt mit anderen, ohne Router und ohne Internet.</p>
 <div class="card row" style="margin-top:20px;padding:14px 16px">${avatar(p.av, 48)}<div class="col" style="flex:1"><span style="font-size:calc(18px*var(--fs,1));font-weight:700">${esc(p.name || 'Ohne Namen')}, ${esc(p.age)}</span><span class="sub">Alles freiwillig. So sehen dich andere.</span></div><button class="chip" style="height:44px;padding:0 14px" data-act="go" data-s="profile">Ändern</button></div>
 <div class="card" style="margin-top:16px">${info('Dein Handy sucht direkt', 'Per Wi-Fi Direct, von Handy zu Handy. Ohne Router, ohne Internet, ohne Server.', 1)}${info('Andere sehen nur wenig', 'Avatar, Name und Altersgruppe, wenn du sie angibst. Keine Fotos, keine Entfernung, kein Standort.')}${info('Beim Gehen wird gelöscht', 'Chats, Herzen und Radar. Nur dein Minimalprofil bleibt für den nächsten Besuch.')}</div>
-<div class="col" style="margin-top:auto;padding-top:20px;gap:10px"><span class="small" style="text-align:center">Du kannst jederzeit gehen. Dann wird alles gelöscht.</span><button class="btn" data-act="enter" data-v="1">Zone betreten</button><button class="btn ghost" data-act="enter" data-v="0">Nur zuschauen, ohne sichtbar zu sein</button></div></div>`;
+<div class="col" style="margin-top:auto;padding-top:20px;gap:10px"><span class="small" style="text-align:center">Du kannst jederzeit gehen. Dann wird alles gelöscht.</span>${this.seatBlock()}<button class="btn ghost" data-act="enter" data-v="0">Nur zuschauen, ohne sichtbar zu sein</button></div></div>`;
   }
   /* Austritt */
   leaveHtml() {
@@ -415,7 +428,9 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
       case 'go': this.prev = this.screen; this.screen = d.s; this.built = null; break;
       case 'prof': this.prev = 'settings'; this.screen = 'profile'; this.built = null; break;
       case 'back': if (this.screen === 'propose') { this.screen = 'zones'; this.built = null; break; } if (this.screen === 'zones') { this.screen = p.inZone ? 'main' : 'join'; if (p.inZone) this.tab = 'zone'; this.built = null; break; } this.screen = this.screen === 'profile' && this.prev === 'settings' ? 'settings' : (p.inZone ? (this.screen === 'settings' ? 'main' : (this.prev && this.prev !== 'profile' ? this.prev : (p.inZone ? 'main' : 'join'))) : 'join'); if (this.screen === 'main') this.tab = 'profil'; this.built = null; this.prev = null; break;
-      case 'enter': this.enterVisible = d.v === '1'; if (this.needPerm()) this.startPerm(); else this.afterPerm(); break;
+      case 'gpsyes': case 'gpsnow': p.gpsAsk = false; p.gpsLast = W.vt; p.gpsDue = W.vt + GPS_EVERY; W.L(`📍 ${p.name}: Standort ${a === 'gpsnow' ? 'neu bestimmt' : 'bestätigt, bleibt unverändert'}`); this.toast(a === 'gpsnow' ? '📍 Standort aktualisiert. GPS ist wieder aus.' : 'Okay, Standort bleibt. GPS ist wieder aus.'); this.render(); break;
+      case 'gpsno': p.gpsAsk = false; leaveZone(p, 'Nutzer bestätigt: nicht mehr in der Zone'); this.screen = 'join'; this.built = null; this.render(); break;
+      case 'enter': this.enterVisible = d.v === '1'; if (this.enterVisible && !seatInfo(this.zid, p.id).ok) { this.toast('Zone ist gerade besetzt.'); this.render(); break; } if (this.needPerm()) this.startPerm(); else this.afterPerm(); break;
       case 'leave': leaveZone(p, 'selbst'); this.screen = 'leave'; this.sel = null; break;
       case 'done': this.screen = 'join'; break;
       case 'share': { const url = d.id ? 'https://wifidating.github.io/z/' + d.id : 'https://wifidating.github.io'; navigator.clipboard && navigator.clipboard.writeText(url).catch(() => {}); this.toast('Link kopiert: ' + url.replace('https://', '')); break; }
