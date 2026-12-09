@@ -1,0 +1,118 @@
+'use strict';
+/* WiFiDating Labor – Steuerpanel, Start, Zeitschleife */
+
+const LAB = { scn: 'ruhig', two: false, mara: null, lea: null, loopsOn: false };
+const $ = (s, r) => (r || document).querySelector(s);
+
+function reset() {
+  W.q = []; W.vt = 0; W.P.clear(); W.logs = []; W.phones = [];
+  W.st = { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0 };
+  W.cfg = Object.assign({ zoneMax: 12, flux: 'aus', proactive: true, flaky: false }, SCEN[LAB.scn].cfg);
+  const mara = mkPerson({ name: 'Mara', av: 0, age: '25–34', seeks: 'Alle', intent: 'Kennenlernen', interests: ['Kaffee', 'Bücher'], human: 1, x: .5, y: .5 });
+  W.P.set(mara.id, mara); LAB.mara = mara; LAB.lea = null;
+  if (LAB.two) {
+    const lea = mkPerson({ name: 'Lea', av: 2, age: '25–34', seeks: 'Alle', intent: 'Kennenlernen', interests: ['Kaffee', 'Musik'], human: 2, x: .62, y: .5 });
+    W.P.set(lea.id, lea); LAB.lea = lea;
+  }
+  SCEN[LAB.scn].setup();
+  if (LAB.two) for (const b of bots()) if (b.name === 'Lea') { W.P.delete(b.id); }
+  const m = $('#phones'); m.innerHTML = '';
+  W.phones = [new Phone(mara, m)]; if (LAB.lea) W.phones.push(new Phone(LAB.lea, m));
+  fit(); labDraw(); $('#log').innerHTML = '';
+  W.L(`Labor gestartet: ${SCEN[LAB.scn].label}${LAB.two ? ' · zwei Handys' : ''}`);
+  if (!LAB.loopsOn) { LAB.loopsOn = true; }
+  loops();
+}
+
+function fit() {
+  const n = LAB.two ? 2 : 1;
+  const h = window.innerHeight - 70, w = window.innerWidth - (window.innerWidth > 900 ? 380 + 60 : 32);
+  const s = Math.max(.45, Math.min(1, h / 844, (w - (n - 1) * 20) / (390 * n), (window.innerWidth - 32) / 390));
+  document.documentElement.style.setProperty('--s', s.toFixed(3));
+}
+window.addEventListener('resize', fit);
+
+function stats() {
+  const r = W.st.replies, avg = r.length ? Math.round(r.reduce((a, b) => a + b, 0) / r.length / 1000) + ' s' : '–';
+  return [['Zeit im Labor', mmss(W.vt)], ['Herzen gesendet', W.st.hearts], ['Gegenseitige Herzen', W.st.matches], ['Ø erste Antwort', avg], ['Nicht zugestellt', W.st.fails], ['Chats abgebrochen', W.st.aborts], ['Zone betreten', W.st.joins]];
+}
+function labDraw() {
+  const L = $('#lab'), ph = W.phones;
+  const seg = (items, cur, act) => items.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-l="${act}" data-v="${v}">${l}</button>`).join('');
+  const hum = [LAB.mara, LAB.lea].filter(Boolean);
+  L.innerHTML = `<h1>WiFiDating Labor</h1><div class="hint">Simulation ohne Funk: Ablauf und Gefühl testen, bevor ihr real ins Café geht. Alles nur im Arbeitsspeicher.</div>
+<h3>Szenario</h3><div class="lrow"><select id="scn">${Object.entries(SCEN).map(([k, v]) => `<option value="${k}" ${LAB.scn === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><button class="p" data-l="start">Starten</button></div>
+<h3>Zeit</h3><div class="lrow">${seg([[1, '1×'], [5, '5×'], [20, '20×']], W.speed, 'speed')}<button class="${W.paused ? 'on' : ''}" data-l="pause">${W.paused ? '▶ Weiter' : '⏸ Pause'}</button></div>
+<h3>Zone</h3>
+<div class="lrow"><label>Bewegung (Kommen/Gehen)</label>${seg([['aus', 'Aus'], ['mittel', 'Mittel'], ['hoch', 'Hoch']], W.cfg.flux, 'flux')}</div>
+<div class="lrow"><label>Max. Personen: <b id="zmv">${W.cfg.zoneMax}</b></label><input type="range" min="2" max="20" value="${W.cfg.zoneMax}" id="zmax"></div>
+<div class="lrow"><label>Bots schicken von sich aus Herzen</label><button class="${W.cfg.proactive ? 'on' : ''}" data-l="pro">${W.cfg.proactive ? 'An' : 'Aus'}</button></div>
+<div class="lrow"><label>Wackeliger Funk (alle 30 s, 8 s weg)</label><button class="${W.cfg.flaky ? 'on' : ''}" data-l="flaky">${W.cfg.flaky ? 'An' : 'Aus'}</button></div>
+<h3>Zweites Handy</h3><div class="lrow"><label>Lea als zweites echtes Handy</label><button class="${LAB.two ? 'on' : ''}" data-l="two">${LAB.two ? 'An' : 'Aus'}</button></div>
+${LAB.lea ? `<div class="lrow"><label>Abstand Mara–Lea: <b id="dmv">${dist(LAB.mara, LAB.lea).toFixed(2)}</b></label><input type="range" min="0.05" max="1" step="0.05" value="${dist(LAB.mara, LAB.lea).toFixed(2)}" id="dsl"></div><div class="hint">Ring 1 &lt; 0,22 · Ring 2 &lt; 0,45 · Ring 3 &lt; 0,8 · darüber außer Reichweite</div>` : ''}
+<h3>Störungen</h3>${hum.map(h => `<div class="lrow"><label>${h.name}</label><button class="${!h.link ? 'on' : ''}" data-l="link" data-id="${h.id}">Funk weg</button><button class="${h.bg ? 'on' : ''}" data-l="bg" data-id="${h.id}">App im Hintergrund</button></div>`).join('')}
+<h3>Bots in der Zone</h3><div id="botList"></div><div class="lrow"><button data-l="addbot">+ Bot kommt</button></div>
+<h3>Kennzahlen</h3><div id="stats"></div>
+<h3>Lauscher-Ansicht</h3><div class="hint">Was jemand mit einem Funkscanner sieht (vor jedem Herz):</div><div id="snoop"></div>
+<h3>Protokoll</h3><div id="log"></div><div class="lrow"><button data-l="copy">Protokoll kopieren</button></div>`;
+  botList(); tickLab();
+  const lg = $('#log'); W.logs.forEach(logLine);
+}
+function botList() {
+  const el = $('#botList'); if (!el) return;
+  const bs = bots();
+  el.innerHTML = bs.length ? bs.map(b => `<div class="bot"><div class="lrow" style="margin:0"><span class="bn">${esc(b.name)}</span><span class="hint">${esc(b.age)} · sucht ${esc(b.seeks)}</span></div><div class="lrow" style="margin:4px 0 0"><select data-l="style" data-id="${b.id}">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}" ${b.bot.style === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><button data-l="botheart" data-id="${b.id}">♥ an Mara</button><button data-l="botleave" data-id="${b.id}">Geht</button></div></div>`).join('') : '<div class="hint">Keine Bots.</div>';
+}
+function tickLab() {
+  const s = $('#stats'); if (s) s.innerHTML = stats().map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+  const sn = $('#snoop');
+  if (sn) {
+    const rows = people().filter(discoverable);
+    sn.innerHTML = rows.length ? `<table><tr><th>Kennung</th><th>Avatar</th><th>Name</th><th>Alter</th><th>seit</th></tr>${rows.map(p => `<tr><td>${p.beacon}</td><td>${AVS[p.av % 8].n}</td><td>${esc(p.name || '–')}</td><td>${esc(p.age)}</td><td>${p.s.rotate ? mmss(W.vt - p.beaconSince) : '<span style="color:#ff8a8a">' + mmss(W.vt - p.beaconSince) + ' (gleich!)</span>'}</td></tr>`).join('')}</table>` : '<div class="hint">Niemand sendet.</div>';
+  }
+  const dm = $('#dmv'); if (dm && LAB.lea) dm.textContent = dist(LAB.mara, LAB.lea).toFixed(2);
+}
+function logLine(e) {
+  const l = $('#log'); if (!l) return;
+  const d = document.createElement('div'); d.className = 'e ' + (e.kind || '');
+  d.innerHTML = `<span class="t">${mmss(e.t)}</span> ${esc(e.msg)}`; l.appendChild(d); l.scrollTop = l.scrollHeight;
+}
+W.onLog = logLine;
+W.onBots = () => { botList(); };
+W.onTick = () => { if (!W.tk || W.vt - W.tk > 900) { W.tk = W.vt; tickLab(); } };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if (!b) return;
+  const a = b.dataset.l, id = b.dataset.id, v = b.dataset.v;
+  if (a === 'start') { LAB.scn = $('#scn').value; reset(); return; }
+  if (a === 'speed') { W.speed = +v; labDraw(); return; }
+  if (a === 'pause') { W.paused = !W.paused; labDraw(); return; }
+  if (a === 'flux') { W.cfg.flux = v; labDraw(); return; }
+  if (a === 'pro') { W.cfg.proactive = !W.cfg.proactive; labDraw(); return; }
+  if (a === 'flaky') { W.cfg.flaky = !W.cfg.flaky; labDraw(); return; }
+  if (a === 'two') { LAB.two = !LAB.two; reset(); return; }
+  if (a === 'link') { const p = W.P.get(id); p.link = !p.link; W.L(`📡 Funk bei ${p.name} ${p.link ? 'wieder da' : 'weg'}`, p.link ? 'g' : 'w'); redraw(p); labDraw(); return; }
+  if (a === 'bg') { const p = W.P.get(id); p.bg = !p.bg; if (!p.bg) p.bgNotes = []; W.L(`🔒 ${p.name}: App ${p.bg ? 'im Hintergrund' : 'wieder offen'}`); redraw(p); labDraw(); return; }
+  if (a === 'addbot') { addBot(null, 'freundlich'); return; }
+  if (a === 'botheart') { const bt = W.P.get(id); if (bt && LAB.mara.inZone) sendHeart(bt, LAB.mara); return; }
+  if (a === 'botleave') { const bt = W.P.get(id); if (bt) leaveZone(bt, 'Lab'); return; }
+  if (a === 'copy') {
+    const txt = stats().map(([k, v]) => `${k}: ${v}`).join('\n') + '\n\n' + W.logs.map(e => `${mmss(e.t)} ${e.msg}`).join('\n');
+    navigator.clipboard && navigator.clipboard.writeText(txt).then(() => { b.textContent = 'Kopiert ✓'; setTimeout(() => b.textContent = 'Protokoll kopieren', 1500); }).catch(() => {});
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.l === 'style') { const bt = W.P.get(t.dataset.id); if (bt) { Object.assign(bt.bot, STYLES[t.value], { style: t.value }); W.L(`${bt.name}: Verhalten → ${STYLES[t.value].label}`); } }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'zmax') { W.cfg.zoneMax = +e.target.value; $('#zmv').textContent = e.target.value; }
+  if (e.target.id === 'dsl') {
+    const d = +e.target.value; LAB.lea.x = LAB.mara.x + d; LAB.lea.y = LAB.mara.y; if (LAB.lea.x > 1) { LAB.lea.x = 1; }
+    LAB.mara.x = LAB.lea.x - d; $('#dmv').textContent = d.toFixed(2); redraw(LAB.mara); redraw(LAB.lea);
+  }
+});
+
+let last = performance.now();
+setInterval(() => { const n = performance.now(); W.step(Math.min(500, n - last)); last = n; }, 100);
+reset();

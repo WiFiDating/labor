@@ -1,0 +1,270 @@
+'use strict';
+/* WiFiDating Labor – ein simuliertes Handy nach den Entwürfen (Beitritt, Radar, Herzen, Chats, Profil, Einstellungen, Austritt) */
+
+const I = {
+  wifi: (c, z) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3.5 9.5a12 12 0 0 1 17 0"/><path d="M7 13a7 7 0 0 1 10 0"/><circle cx="12" cy="17.5" r="1.2" fill="${c}"/></svg>`,
+  heart: (c, z, f) => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="${f ? c : 'none'}" stroke="${c}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>`,
+  chat: z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>`,
+  user: z => `<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>`,
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a8aedb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  up: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  x: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff8fab" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  ok: (c) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c || '#6fd0ff'}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+};
+const RING = [62, 122, 182];
+const CAP = [3, 5, 7];
+
+class Phone {
+  constructor(p, mount) {
+    this.p = p; p.phone = this; this.screen = 'join'; this.tab = 'radar'; this.sel = null; this.chatWith = null; this.built = null; this.dismissed = new Set();
+    this.wrap = document.createElement('div'); this.wrap.className = 'pw';
+    this.wrap.innerHTML = `<div class="pwl">${esc(p.name)} (${p.human === 1 ? 'dein Handy' : 'zweites Handy'})</div><div class="phone"><div class="body"></div><div class="toasts"></div><div class="ov"></div></div>`;
+    mount.appendChild(this.wrap);
+    this.root = this.wrap.querySelector('.phone'); this.body = this.root.querySelector('.body'); this.tz = this.root.querySelector('.toasts'); this.ovEl = this.root.querySelector('.ov');
+    this.root.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) this.act(a.dataset.act, a.dataset, a); });
+    this.root.addEventListener('input', e => this.onInput(e));
+    this.root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'msgIn') { e.preventDefault(); this.sendCur(); } });
+    this._draw();
+  }
+  render() { if (this._r) return; this._r = 1; requestAnimationFrame(() => { this._r = 0; this._draw(); }); }
+  toast(t, kind) {
+    const d = document.createElement('div'); d.className = 'toast' + (kind === 'warn' ? ' warn' : ''); d.textContent = t; this.tz.appendChild(d);
+    setTimeout(() => d.remove(), 4500);
+  }
+  other(id) { return W.P.get(id); }
+
+  /* ---------- Zeichnen ---------- */
+  _draw() {
+    const p = this.p, sc = this.screen;
+    const sArea = this.body.querySelector('.scroll'); const top = sArea ? sArea.scrollTop : 0;
+    if (sc === 'chat') {
+      if (this.built !== 'chat' || this.builtWith !== this.chatWith) { this.body.innerHTML = this.chatBuild(); this.built = 'chat'; this.builtWith = this.chatWith; }
+      this.chatRefresh();
+    } else if (sc === 'profile') {
+      if (this.built !== 'profile') { this.body.innerHTML = this.profileHtml(); this.built = 'profile'; }
+    } else {
+      this.body.innerHTML = this[sc + 'Html'](); this.built = sc;
+      const s2 = this.body.querySelector('.scroll'); if (s2) s2.scrollTop = top;
+    }
+    this.ovEl.classList.toggle('on', p.bg);
+    if (p.bg) this.ovEl.innerHTML = `<div style="font-size:42px">🔒</div><b style="font-size:20px">App im Hintergrund</b><div class="sub">${p.s.bgSearch ? 'Suche im Hintergrund ist an – du bleibst sichtbar.' : 'Suche im Hintergrund ist aus – andere sehen dich gerade nicht und erreichen dich nicht.'}</div>${p.bgNotes.slice(-4).map(n => `<div class="n">📳 ${esc(n)}</div>`).join('')}`;
+  }
+  nav() {
+    const p = this.p;
+    const unreadChats = [...p.chats.values()].reduce((n, c) => n + c.unread, 0);
+    const newHearts = [...p.got].filter(id => !p.sent.has(id)).length;
+    const b = (id, label, ico, n) => `<button class="${this.tab === id ? 'on' : ''}" data-act="tab" data-t="${id}">${ico}${label}${n ? `<span class="badge">${n}</span>` : ''}</button>`;
+    return `<nav class="nav">${b('radar', 'Radar', I.wifi('currentColor', 26))}${b('herzen', 'Herzen', I.heart('currentColor', 26), newHearts)}${b('chats', 'Chats', I.chat(26), unreadChats)}${b('profil', 'Profil', I.user(26))}</nav>`;
+  }
+  radarPeople() {
+    const p = this.p; const list = [];
+    for (const [id] of p.known) { const o = this.other(id); if (o && canSee(p, o)) list.push(o); }
+    return list;
+  }
+  mainHtml() {
+    const p = this.p;
+    let inner;
+    if (this.tab === 'radar') inner = this.radarHtml();
+    else if (this.tab === 'herzen') inner = this.herzenHtml();
+    else if (this.tab === 'chats') inner = this.chatsHtml();
+    else inner = this.profilTabHtml();
+    return `<div class="scroll" style="padding:28px 20px 20px">${inner}</div>${this.nav()}`;
+  }
+  radarHtml() {
+    const p = this.p, list = this.radarPeople();
+    const byRing = [[], [], []];
+    list.sort((a, b) => Math.atan2(a.y - p.y, a.x - p.x) - Math.atan2(b.y - p.y, b.x - p.x));
+    list.forEach(o => { let r = ringOf(dist(p, o)); while (r < 2 && byRing[r].length >= CAP[r]) r++; byRing[Math.min(r, 2)].push(o); });
+    let dots = '';
+    byRing.forEach((arr, r) => arr.forEach((o, i) => {
+      const a = (.2 + .6 * ((i + 1) / (arr.length + 1))) * Math.PI;
+      const x = 195 + RING[r] * Math.cos(Math.PI - a), y = 298 - RING[r] * Math.sin(Math.PI - a);
+      const selected = this.sel === o.id, heart = p.got.has(o.id) && !p.sent.has(o.id), matched = p.match.has(o.id);
+      dots += `<g data-act="sel" data-id="${o.id}" style="cursor:pointer" role="button" aria-label="${esc(o.name || 'Person')}">${selected ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="27" fill="none" stroke="#6fd0ff" stroke-width="2"/>` : ''}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="${AVS[o.av % 8].c}"/><g transform="translate(${(x - 19).toFixed(1)} ${(y - 19).toFixed(1)}) scale(${(38 / 64).toFixed(3)})">${AVS[o.av % 8].f}</g>${heart || matched ? `<g transform="translate(${(x + 8).toFixed(1)} ${(y - 28).toFixed(1)})"><circle cx="9" cy="9" r="11" fill="#11143a"/><g transform="translate(-1 -1)">${I.heart('#ff8fab', 20, true)}</g></g>` : ''}</g>`;
+    }));
+    const arcs = [[55.6, 181, 334.4, 182, .55, 12], [101.5, 219.6, 288.5, 122, .55, 12], [147.5, 258.1, 242.5, 62, .95, 12]].map(([x1, y1, x2, r, o, w]) => `<path d="M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y1}" fill="none" stroke="url(#arc)" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`).join('');
+    const rmax = REACH[p.s.reach];
+    const n = list.length;
+    let zone = `${n} ${n === 1 ? 'Mensch' : 'Menschen'} in dieser Zone`;
+    if (!p.link) zone = 'Keine Funkverbindung – suche weiter …';
+    else if (!p.visible) zone = `${n} in Reichweite · du schaust nur zu`;
+    else if (p.paused) zone = 'Sichtbarkeit pausiert';
+    const o = this.sel && this.other(this.sel);
+    const sel = o && p.known.has(o.id) ? o : null;
+    return `<div class="row" style="align-items:flex-start;justify-content:space-between;gap:16px"><div class="col" style="gap:4px"><span style="font-size:15px;color:var(--sub)">Hallo ${esc(p.name || 'du')}</span><h1 style="max-width:270px">Wer ist gerade in deiner Zone?</h1></div><button class="ib" style="width:44px;height:44px;border:2px solid #3f3b94" data-act="tab" data-t="profil" aria-label="Dein Profil">${avatar(p.av, 36)}</button></div>
+<div class="card row" style="margin-top:16px;padding:12px 16px;gap:12px">${I.wifi(p.link ? '#6fd0ff' : '#ff8a8a', 22)}<div class="col"><span style="font-size:16px;font-weight:500">WiFiDating-Zone</span><span class="sub">${zone}</span></div></div>
+<svg width="350" height="320" viewBox="20 0 350 320" role="img" aria-label="Radar" style="display:block;margin:4px -10px 0;width:370px"><defs><linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6f91"/><stop offset="1" stop-color="#6fd0ff"/></linearGradient></defs>${arcs}<circle cx="195" cy="298" r="20" fill="#ff6f91" opacity=".25"/><circle cx="195" cy="298" r="12" fill="#ff6f91"/>${dots}</svg>
+${this.selCard(sel)}`;
+  }
+  selCard(o) {
+    const p = this.p;
+    if (!o) {
+      const first = [...p.got].map(id => this.other(id)).find(x => x && !p.sent.has(x.id) && !this.dismissed.has(x.id) && p.known.has(x.id));
+      if (first) return this.selCard(first);
+      return `<div class="card pad" style="margin-top:6px"><span class="sub">${this.radarPeople().length ? 'Tippe auf eine Person, um sie kennenzulernen.' : (p.visible ? 'Noch niemand da. Du bist sichtbar – andere können dich entdecken.' : 'Noch niemand in Reichweite.')}</span></div>`;
+    }
+    const got = p.got.has(o.id), sent = p.sent.has(o.id), match = p.match.has(o.id);
+    const showDetails = match || !p.s.onlyAfterHeart;
+    const det = showDetails ? [o.intent, ...o.interests].filter(Boolean).join(', ') : 'In deiner Zone';
+    let txt, btns;
+    if (match) { txt = 'Ihr habt euch gegenseitig ein Herz geschickt.'; btns = `<button class="btn s" data-act="chat" data-id="${o.id}">Chat öffnen</button>`; }
+    else if (got && !sent) { txt = `${esc(o.name)} hat dir ein Herz geschickt. Sag Hallo, solange ihr beide in der Zone seid.`; btns = `<button class="btn s" style="flex:1" data-act="heart" data-id="${o.id}">Hallo sagen</button><button class="btn ghost s" style="width:auto;padding:0 20px" data-act="later" data-id="${o.id}">Später</button>`; }
+    else if (sent) { txt = 'Herz gesendet. Wir warten, ob es erwidert wird.'; btns = `<button class="btn ghost s" disabled>Herz gesendet</button>`; }
+    else { txt = showDetails && o.sentence ? `„${esc(o.sentence)}“` : 'Gefällt dir die Person? Schick ein Herz. Erst wenn beide eins schicken, geht der Chat auf.'; btns = `<button class="btn s" style="flex:1" data-act="heart" data-id="${o.id}">Herz schicken</button><button class="btn ghost s" style="width:auto;padding:0 16px" data-act="block" data-id="${o.id}">Blockieren</button>`; }
+    return `<div class="card pad col" style="margin-top:6px;gap:12px"><div class="row">${avatar(o.av, 44)}<div class="col"><span style="font-size:18px;font-weight:700">${esc(o.name || 'Gast')}, ${esc(o.age)}</span><span class="sub">${esc(det)}</span></div></div><p style="margin:0;font-size:15px;line-height:22px;color:var(--soft)">${txt}</p><div class="row" style="gap:12px">${btns}</div></div>`;
+  }
+  personRow(o, right) {
+    return `<div class="row" style="padding:12px 16px">${avatar(o.av, 44)}<div class="col" style="flex:1"><span style="font-size:16px;font-weight:700">${esc(o.name || 'Gast')}, ${esc(o.age)}</span><span class="sub">${right.sub}</span></div>${right.btn || ''}</div>`;
+  }
+  herzenHtml() {
+    const p = this.p; const get = id => this.other(id);
+    const rec = [...p.got].filter(id => !p.sent.has(id)).map(get).filter(Boolean);
+    const sent = [...p.sent].filter(id => !p.match.has(id)).map(get).filter(Boolean);
+    const mat = [...p.match].map(get).filter(Boolean);
+    const sec = (t, arr, fn) => `<h2 class="sec">${t}</h2>` + (arr.length ? `<div class="card">${arr.map((o, i) => (i ? '<div class="sep"></div>' : '') + fn(o)).join('')}</div>` : `<div class="card pad"><span class="sub">Nichts hier.</span></div>`);
+    return `<h1>Herzen</h1><p class="t" style="font-size:15px">Herzen gelten nur, solange ihr beide in der Zone seid.</p>
+${sec('Erhalten', rec, o => this.personRow(o, { sub: 'hat dir ein Herz geschickt', btn: `<button class="chip on" data-act="heart" data-id="${o.id}">Hallo</button>` }))}
+${sec('Gesendet', sent, o => this.personRow(o, { sub: 'wartet auf Antwort' }))}
+${sec('Gegenseitig', mat, o => this.personRow(o, { sub: 'Chat offen', btn: `<button class="chip" data-act="chat" data-id="${o.id}">Chat</button>` }))}`;
+  }
+  chatsHtml() {
+    const p = this.p; const rows = [...p.chats.entries()].map(([id, c]) => [this.other(id), c]).filter(([o]) => o);
+    const body = rows.length ? `<div class="card">${rows.map(([o, c], i) => { const last = [...c.msgs].reverse().find(m => !m.sys); return (i ? '<div class="sep"></div>' : '') + `<button class="srow" data-act="chat" data-id="${o.id}"><span class="row">${avatar(o.av, 44)}<span class="col"><span style="font-weight:700">${esc(o.name)}</span><span class="sub">${last ? esc(last.text.slice(0, 34)) : 'Sag Hallo'}</span></span></span>${c.unread ? `<span class="badge" style="position:static">${c.unread}</span>` : I.chev}</button>`; }).join('')}</div>` : '<div class="card pad"><span class="sub">Noch keine Chats. Ein Chat öffnet sich, wenn ihr euch gegenseitig ein Herz schickt.</span></div>';
+    return `<h1>Chats</h1><div style="height:16px"></div>${body}<p class="small" style="margin:12px 4px">Direkt von Handy zu Handy. Chats bleiben auf euren Geräten und verschwinden, wenn eine:r die Zone verlässt.</p>`;
+  }
+  profilTabHtml() {
+    const p = this.p;
+    return `<h1>Profil</h1><div class="card row" style="margin-top:16px;padding:14px 16px;gap:14px">${avatar(p.av, 56)}<div class="col" style="flex:1"><span style="font-size:18px;font-weight:700">${esc(p.name || 'Ohne Namen')}, ${esc(p.age)}</span><span class="sub">${esc([p.intent, ...p.interests].join(', '))}</span></div></div>
+<div class="col" style="gap:10px;margin-top:16px"><button class="btn ghost" data-act="go" data-s="profile">Profil bearbeiten</button><button class="btn ghost" data-act="go" data-s="settings">Einstellungen</button><button class="btn red" data-act="leave">Zone verlassen</button></div>`;
+  }
+  /* Beitritt */
+  joinHtml() {
+    const p = this.p;
+    const info = (t, s, first) => `${first ? '' : '<div class="sep"></div>'}<div class="col" style="padding:14px 16px;gap:4px"><span style="font-size:16px;line-height:22px;font-weight:700">${t}</span><span style="font-size:15px;line-height:21px;color:#c9cdf2">${s}</span></div>`;
+    return `<div class="scroll" style="display:flex;flex-direction:column"><div class="row" style="gap:10px">${I.wifi('#ff8fab', 32)}<span style="font-size:18px;font-weight:700">WiFiDating-Zone</span></div>
+<h1 style="margin-top:20px;font-size:32px;line-height:38px">Willkommen in der Zone</h1><p class="t">Hier nutzen Menschen WiFiDating. Dein Handy verbindet sich direkt mit anderen, ohne Router und ohne Internet.</p>
+<div class="card row" style="margin-top:20px;padding:14px 16px">${avatar(p.av, 48)}<div class="col" style="flex:1"><span style="font-size:18px;font-weight:700">${esc(p.name || 'Ohne Namen')}, ${esc(p.age)}</span><span class="sub">Alles freiwillig. So sehen dich andere.</span></div><button class="chip" style="height:44px;padding:0 14px" data-act="go" data-s="profile">Ändern</button></div>
+<div class="card" style="margin-top:16px">${info('Dein Handy sucht direkt', 'Per Wi-Fi Direct, von Handy zu Handy. Ohne Router, ohne Internet, ohne Server.', 1)}${info('Andere sehen nur wenig', 'Avatar, Name und Altersgruppe, wenn du sie angibst. Keine Fotos, keine Entfernung, kein Standort.')}${info('Beim Gehen wird gelöscht', 'Chats, Herzen und Radar. Nur dein Minimalprofil bleibt für den nächsten Besuch.')}</div>
+<div class="col" style="margin-top:auto;padding-top:20px;gap:10px"><span class="small" style="text-align:center">Du kannst jederzeit gehen. Dann wird alles gelöscht.</span><button class="btn" data-act="enter" data-v="1">Zone betreten</button><button class="btn ghost" data-act="enter" data-v="0">Nur zuschauen, ohne sichtbar zu sein</button></div></div>`;
+  }
+  /* Austritt */
+  leaveHtml() {
+    const p = this.p; const li = t => `<div class="row" style="min-height:45px;padding:0 16px;font-size:16px">${I.x}<span>${t}</span></div>`;
+    return `<div class="scroll" style="display:flex;flex-direction:column"><div style="width:48px;height:48px;border-radius:24px;border:2px solid #6fd0ff;display:flex;align-items:center;justify-content:center">${I.ok()}</div>
+<h1 style="margin-top:16px;font-size:30px;line-height:34px">Du hast die Zone verlassen</h1><p class="t">Alles aus dieser Zone ist gelöscht. Nur dein Minimalprofil bleibt für den nächsten Besuch.</p>
+<h2 class="sec">Gelöscht</h2><div class="card">${li('Chats und Herzen')}<div class="sep"></div>${li('Radar-Einträge der Zone')}<div class="sep"></div>${li('Interessen und dein Satz')}</div>
+<h2 class="sec">Bleibt auf deinem Handy</h2><div class="card row" style="justify-content:space-between;min-height:60px;padding:0 16px"><div class="row" style="font-size:16px">${I.ok()}<span>Avatar, Name, Altersgruppe, Ich suche</span></div><button class="chip" style="height:44px;padding:0 14px" data-act="go" data-s="profile">Ändern</button></div>
+<div class="card hi row" style="margin-top:16px;padding:16px;align-items:flex-start;gap:14px"><div style="width:96px;height:96px;flex:none;border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;color:#11143a;font-size:12px;text-align:center;line-height:15px;padding:6px">QR-Code<br>(im Labor nur Platzhalter)</div><div class="col" style="gap:6px"><span style="font-size:17px;line-height:22px;font-weight:700">Danke fürs Dabeisein</span><span style="font-size:14px;line-height:20px;color:var(--soft)">Teile QR-Code und Adresse, damit die Zone wächst.</span><span style="font-size:15px;font-weight:700">wifidating.github.io</span></div></div>
+<div class="col" style="margin-top:auto;padding-top:20px;gap:10px"><button class="btn blue" data-act="share">QR-Code und Adresse teilen</button><button class="btn" data-act="done">Fertig</button></div></div>`;
+  }
+  /* Einstellungen */
+  settingsHtml() {
+    const p = this.p, s = p.s;
+    const tg = (label, sub, get, key, fake) => `<div class="sep"></div><div class="srow" style="cursor:default"><span class="col" style="flex:1"><span>${label}</span>${sub ? `<span class="sub" style="font-weight:400">${sub}</span>` : ''}${fake ? '<span class="dim-note">Labor: nur Optik</span>' : ''}</span><button class="sw ${get ? 'on' : ''}" role="switch" aria-checked="${!!get}" aria-label="${label}" data-act="tog" data-k="${key}"></button></div>`;
+    const seg = (label, sub, opts, cur, key) => `<div class="sep"></div><div class="col" style="padding:14px 16px;gap:12px"><div class="col"><span style="font-size:16px;font-weight:500">${label}</span><span class="sub">${sub}</span></div><div class="seg">${opts.map(o => `<button class="${cur === o ? 'on' : ''}" data-act="seg" data-k="${key}" data-v="${o}">${o}</button>`).join('')}</div></div>`;
+    const nav = (label, val, act) => `<div class="sep"></div><button class="srow" data-act="${act || 'noop'}"><span>${label}</span><span class="row" style="gap:6px"><span style="font-size:15px;color:var(--sub);font-weight:400">${val}</span>${I.chev}</span></button>`;
+    const sec = (t, body, note) => `<h2 class="sec" style="margin-top:28px">${t}</h2><div class="card">${body.replace('<div class="sep"></div>', '')}</div>${note ? `<p class="small" style="margin:8px 4px 0">${note}</p>` : ''}`;
+    return `<div class="scroll" style="padding:28px 20px 40px"><div class="row"><button class="ib" data-act="back" aria-label="Zurück">${I.back}</button><h1>Einstellungen</h1></div>
+<div class="card hi col" style="margin-top:20px;padding:16px;gap:10px"><div class="row" style="gap:12px">${I.wifi('#ff8fab', 28)}<span style="font-size:20px;font-weight:700">Alles bleibt auf deinem Gerät</span></div>${['Kein Konto, keine Cloud, kein Router', 'Profil, Chats und Herzen nur auf diesem Gerät', 'Verschlüsselt mit dem Schlüssel dieses Geräts', 'Keine Entfernungs- und Standortangaben'].map(t => `<div class="row" style="gap:10px;font-size:15px;line-height:22px;color:var(--soft)">${I.ok()}<span>${t}</span></div>`).join('')}</div>
+${sec('Sichtbarkeit', tg('Für andere sichtbar', 'Menschen in deiner Zone können dein Profil entdecken.', p.visible, 'visible') + tg('Nur in vertrauten Zonen', 'Du bist nur in Zonen sichtbar, die du freigegeben hast.', s.trusted, 'trusted', 1) + seg('Reichweite', 'Wie weit deine Suche von Handy zu Handy reicht.', ['Kurz', 'Mittel', 'Weit'], s.reach, 'reach') + tg('Sichtbarkeit pausieren', '', p.paused, 'paused'))}
+${sec('Mein Profil (alles freiwillig)', nav('Profil bearbeiten', esc(p.name || '–') + ', ' + p.age, 'prof') + tg('Details erst nach gegenseitigem Herz', 'Vorher sehen andere nur Avatar, Name und Altersgruppe.', s.onlyAfterHeart, 'onlyAfterHeart'))}
+${sec('Wen ich sehe', seg('Interessiert an', 'Nur diese Profile erscheinen auf deinem Radar.', ['Frauen', 'Männer', 'Alle'], s.seeks, 'seeks') + tg('Profile ohne Angaben ausblenden', '', s.hideEmpty, 'hideEmpty'))}
+${sec('Privatsphäre und Sicherheit', tg('App-Sperre', 'Face ID oder Gerätecode beim Öffnen.', s.lock, 'lock', 1) + tg('Wechselnde Gerätekennung', 'Deine Kennung im Netz ändert sich regelmäßig, damit dich niemand verfolgen kann.', s.rotate, 'rotate') + tg('Screenshots verhindern', 'Blendet Profile und Chats in Aufnahmen aus.', s.shots, 'shots', 1) + nav('Blockierte Personen', p.blocked.size + (p.blocked.size ? ' · tippen zum Leeren' : ''), 'unblock'))}
+${sec('Benachrichtigungen', tg('Neue Personen in der Zone', 'Nur in vertrauten Zonen.', s.notifNew, 'notifNew', 1) + tg('Herz erhalten', '', s.notifHeart, 'notifHeart') + tg('Neue Nachrichten', '', s.notifMsg, 'notifMsg'), 'Alle Benachrichtigungen entstehen lokal auf deinem Gerät.')}
+${sec('Verbindung', tg('Nur Wi-Fi Direct', 'Dein Handy verbindet sich direkt, ohne Router und ohne Internet.', s.wifiOnly, 'wifiOnly', 1) + tg('Bluetooth als Ergänzung', 'Hilft Wi-Fi Direct, Menschen in der Nähe zu finden.', s.bt, 'bt') + tg('Suche im Hintergrund', 'Meldet sich auch bei geschlossener App. Verbraucht mehr Akku.', s.bgSearch, 'bgSearch') + seg('Suchintervall', 'Wie oft die App nach Menschen sucht.', ['Sparsam', 'Normal', 'Schnell'], s.interval, 'interval'))}
+${sec('Daten und Speicher', tg('Chats automatisch löschen', 'Nachrichten verschwinden nach 7 Tagen von diesem Gerät.', s.autoDel, 'autoDel', 1) + `<div class="sep"></div><div class="col" style="padding:14px 16px;gap:12px"><span class="sub">Profil, Herzen und Chats werden endgültig von diesem Gerät entfernt.</span><button class="btn red" data-act="wipe">Alle Daten löschen</button></div>`)}
+<p class="small" style="margin:20px 4px 0">Version 1.0 · Labor-Simulation</p></div>`;
+  }
+  /* Profil bearbeiten */
+  profileHtml() {
+    const p = this.p;
+    const lab = t => `<div class="row" style="justify-content:space-between"><span style="font-size:16px;font-weight:700">${t}</span><span class="tag">freiwillig</span></div>`;
+    const chips = (arr, cur, key, multi) => `<div class="chips">${arr.map(v => `<button class="chip ${multi ? (cur.includes(v) ? 'on' : '') : (cur === v ? 'on' : '')}" data-act="pf" data-k="${key}" data-v="${v}" aria-pressed="${multi ? cur.includes(v) : cur === v}">${v}</button>`).join('')}</div>`;
+    const sec = (t, inner) => `<div class="card pad col" style="margin-top:16px;gap:10px">${lab(t)}${inner}</div>`;
+    return `<div class="scroll" style="padding:28px 20px 30px"><div class="row"><button class="ib" data-act="back" aria-label="Zurück">${I.back}</button><h1>Dein Profil</h1></div><p class="t">Alles hier ist freiwillig. Du musst nichts Echtes angeben, nicht einmal deinen Namen.</p>
+<div class="card hi row" style="margin-top:16px;padding:16px;align-items:flex-start;gap:12px">${I.ok('#6fd0ff')}<span style="font-size:15px;line-height:21px">Ein bisschen Fantasie ist erlaubt. Wer sich aber komplett neu erfindet, hat es beim echten Kennenlernen schwer.</span></div>
+${sec('Dein Avatar', `<span class="sub">Es gibt keine eigenen Fotos, weil es keine Moderation gibt. Darum wählst du einen Avatar.</span><div style="display:flex;flex-wrap:wrap;gap:14px 15px">${AVS.map((a, i) => `<button data-act="pf" data-k="av" data-v="${i}" aria-label="Avatar ${a.n}" aria-pressed="${p.av === i}" style="width:68px;height:68px;padding:0;border:3px solid ${p.av === i ? '#6fd0ff' : 'transparent'};border-radius:34px;background:transparent;display:flex;align-items:center;justify-content:center">${avatar(i, 62)}</button>`).join('')}</div>`)}
+${sec('Name oder Spitzname', `<input class="tx" id="pfName" type="text" maxlength="20" value="${esc(p.name)}" placeholder="Zum Beispiel Mara oder Sonnenblume" aria-label="Name oder Spitzname"><span class="sub">Ein Spitzname reicht völlig.</span>`)}
+${sec('Altersgruppe', `<div class="seg">${AGES.map(a => `<button class="${p.age === a ? 'on' : ''}" data-act="pf" data-k="age" data-v="${a}">${a}</button>`).join('')}</div><span class="sub">WiFiDating ist nur für Erwachsene ab 18.</span>`)}
+${sec('Ich bin', chips(['Frau', 'Mann', 'Anders'], p.gender, 'gender'))}
+${sec('Ich suche', chips(['Frauen', 'Männer', 'Alle'], p.seeks, 'seeks'))}
+${sec('Wonach ist dir?', chips(INTENTS, p.intent, 'intent'))}
+${sec('Interessen', `<span class="sub">Bis zu drei.</span>${chips(INTERESTS, p.interests, 'interests', 1)}`)}
+${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" aria-label="Ein Satz über dich" placeholder="Ein Satz reicht. Bleib dabei ruhig nah an dir selbst.">${esc(p.sentence)}</textarea><span class="small" id="pfCnt" style="align-self:flex-end">${p.sentence.length} von 80</span>`)}
+<div class="col" style="margin-top:16px;gap:10px"><span class="small" style="margin:0 4px;font-size:15px;font-weight:700">So sehen dich andere</span><div class="card row" style="padding:14px 16px;gap:14px" id="pfPrev"></div></div>
+<div class="col" style="margin-top:24px;gap:10px"><button class="btn" data-act="back">Profil speichern</button><button class="btn ghost" data-act="back">Ohne Angaben weiter</button><span class="small" style="text-align:center">Alles bleibt auf deinem Handy. Du kannst es jederzeit ändern oder löschen.</span></div></div>`;
+  }
+  profPreview() { const p = this.p, el = this.body.querySelector('#pfPrev'); if (el) el.innerHTML = `${avatar(p.av, 56)}<div class="col"><span style="font-size:18px;font-weight:700">${esc(p.name || 'Ohne Namen')}, ${esc(p.age)}</span><span class="sub">${esc([p.intent, ...p.interests].join(', '))}</span></div>`; }
+  /* Chat */
+  chatBuild() {
+    const o = this.other(this.chatWith) || { name: '?', age: '', av: 0 };
+    return `<div class="row" style="padding:28px 20px 12px;border-bottom:1px solid var(--line2)"><button class="ib" data-act="chatback" aria-label="Zurück">${I.back}</button>${avatar(o.av, 44)}<div class="col" style="flex:1"><span style="font-size:18px;line-height:22px;font-weight:700">${esc(o.name)}, ${esc(o.age)}</span><span class="sub" id="chSt" style="display:flex;align-items:center;gap:6px"></span></div></div>
+<div class="msgs" id="chMsgs"></div>
+<div class="col" style="padding:12px 20px 20px;background:var(--deep);border-top:1px solid var(--line2);gap:10px" id="chFoot"><div class="row" style="gap:8px" id="chChips"><button class="chip" data-act="quick" data-q="Wie ist dein Tag?">Wie ist dein Tag?</button><button class="chip" data-act="quick" data-q="Kaffee zusammen?">Kaffee zusammen?</button></div><div class="row" style="gap:8px"><input class="tx" id="msgIn" style="border-radius:22px;height:44px;flex:1;min-width:0" placeholder="Nachricht schreiben" aria-label="Nachricht schreiben" autocomplete="off"><button class="ib" style="background:var(--grad);border:0;color:var(--bg)" data-act="send" aria-label="Senden">${I.up}</button></div><span class="small" style="text-align:center;line-height:16px" id="chNote">Direkt von Handy zu Handy. Der Chat bleibt auf euren Geräten.</span></div>`;
+  }
+  chatRefresh() {
+    const p = this.p, o = this.other(this.chatWith), c = o && p.chats.get(o.id);
+    const msgs = this.body.querySelector('#chMsgs'); if (!msgs) return;
+    if (!o || !c) { this.screen = 'main'; this.tab = 'chats'; this._draw(); return; }
+    c.unread = 0;
+    const ended = c.ended, gone = !o.inZone, weak = !linkOK(p, o);
+    this.body.querySelector('#chSt').innerHTML = ended || gone ? '<span style="color:#ff8a8a">Hat die Zone verlassen</span>' : weak ? `<span style="color:#ff8a8a">Verbindung schwach / weg</span>` : `${I.wifi('#6fd0ff', 14)}In der Zone`;
+    let h = '<span class="small" style="align-self:center;font-size:13px">Heute</span>';
+    c.msgs.forEach((m, i) => {
+      if (m.sys) { h += `<div class="sysmsg">${I.heart('#ff8fab', 16, true)}${esc(m.text)}</div>`; return; }
+      const st = m.mine ? (m.st === 'failed' ? `<span style="color:#ff8a8a">Nicht zugestellt · <a href="#" data-act="retry" data-i="${i}" style="color:#6fd0ff">Erneut senden</a></span>` : m.st === 'delivered' ? clk(m.t) + ', zugestellt' : clk(m.t) + ', sendet …') : clk(m.t);
+      h += `<div class="col" style="align-self:${m.mine ? 'flex-end' : 'flex-start'};align-items:${m.mine ? 'flex-end' : 'flex-start'};gap:4px;max-width:280px"><div class="bub ${m.mine ? 'out' : 'in'}">${esc(m.text)}</div><span class="meta">${st}</span></div>`;
+    });
+    if (c.typing) h += `<span class="meta" style="align-self:flex-start">${esc(o.name)} schreibt …</span>`;
+    if (ended) h += `<div class="sysmsg warn">${esc(o.name)} hat die Zone verlassen. Der Chat wird gelöscht, sobald du zurückgehst.</div>`;
+    const near = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60;
+    msgs.innerHTML = h; if (near || true) msgs.scrollTop = msgs.scrollHeight;
+    const inp = this.body.querySelector('#msgIn'); const dis = ended || gone;
+    if (inp) { inp.disabled = dis; inp.placeholder = dis ? 'Chat beendet' : 'Nachricht schreiben'; }
+    const ch = this.body.querySelector('#chChips'); if (ch) ch.style.display = dis ? 'none' : 'flex';
+  }
+
+  /* ---------- Eingaben ---------- */
+  onInput(e) {
+    const p = this.p;
+    if (e.target.id === 'pfName') { p.name = e.target.value.slice(0, 20); this.profPreview(); }
+    if (e.target.id === 'pfSent') { p.sentence = e.target.value.slice(0, 80); const c = this.body.querySelector('#pfCnt'); if (c) c.textContent = p.sentence.length + ' von 80'; }
+  }
+  sendCur() { const i = this.body.querySelector('#msgIn'); if (!i || !i.value.trim()) return; const o = this.other(this.chatWith); if (o) sendMsg(this.p, o, i.value); i.value = ''; this._draw(); }
+  act(a, d, el) {
+    const p = this.p; const o = d.id && this.other(d.id);
+    switch (a) {
+      case 'tab': this.tab = d.t; this.screen = 'main'; break;
+      case 'sel': this.sel = d.id; this.dismissed.delete(d.id); break;
+      case 'heart': if (o) { sendHeart(p, o); this.sel = o.id; } break;
+      case 'later': this.dismissed.add(d.id); this.sel = null; break;
+      case 'block': if (o) { p.blocked.add(o.id); p.known.delete(o.id); this.sel = null; W.L(`${p.name} blockiert ${o.name}`); } break;
+      case 'chat': if (o) { this.chatWith = o.id; this.screen = 'chat'; this.built = null; chatOf(p, o).unread = 0; } break;
+      case 'chatback': { const c = p.chats.get(this.chatWith); if (c && c.ended) { p.chats.delete(this.chatWith); W.L(`Chat gelöscht bei ${p.name}`); } this.screen = 'main'; this.tab = 'chats'; this.built = null; break; }
+      case 'send': this.sendCur(); return;
+      case 'quick': { const i = this.body.querySelector('#msgIn'); if (i) { i.value = d.q; this.sendCur(); } return; }
+      case 'retry': { const c = p.chats.get(this.chatWith), m = c && c.msgs[+d.i], t = this.other(this.chatWith); if (m && t) transmit(p, t, m); break; }
+      case 'go': this.prev = this.screen; this.screen = d.s; this.built = null; break;
+      case 'prof': this.prev = 'settings'; this.screen = 'profile'; this.built = null; break;
+      case 'back': this.screen = this.screen === 'profile' && this.prev === 'settings' ? 'settings' : (p.inZone ? (this.screen === 'settings' ? 'main' : (this.prev && this.prev !== 'profile' ? this.prev : (p.inZone ? 'main' : 'join'))) : 'join'); if (this.screen === 'main') this.tab = 'profil'; this.built = null; this.prev = null; break;
+      case 'enter': enterZone(p, d.v === '1'); this.screen = 'main'; this.tab = 'radar'; break;
+      case 'leave': leaveZone(p, 'selbst'); this.screen = 'leave'; this.sel = null; break;
+      case 'done': this.screen = 'join'; break;
+      case 'share': navigator.clipboard && navigator.clipboard.writeText('https://wifidating.github.io').catch(() => {}); this.toast('Adresse kopiert: wifidating.github.io'); break;
+      case 'wipe': leaveZone(p, 'Daten gelöscht'); Object.assign(p, { name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '', s: DEFAULT_S(), paused: false, visible: true }); p.blocked.clear(); this.screen = 'join'; W.L(`${p.name || 'Gast'}: alle Daten gelöscht`); break;
+      case 'unblock': p.blocked.clear(); break;
+      case 'tog': { const k = d.k; if (k === 'visible' || k === 'paused') p[k] = !p[k]; else p.s[k] = !p.s[k]; W.L(`${p.name || 'Gast'}: ${k} → ${k === 'visible' || k === 'paused' ? p[k] : p.s[k]}`); break; }
+      case 'seg': p.s[d.k] = d.v; W.L(`${p.name || 'Gast'}: ${d.k} → ${d.v}`); break;
+      case 'pf': {
+        const k = d.k, v = d.v;
+        if (k === 'av') p.av = +v; else if (k === 'interests') { const i = p.interests.indexOf(v); if (i >= 0) p.interests.splice(i, 1); else if (p.interests.length < 3) p.interests.push(v); }
+        else if (k === 'gender' || k === 'seeks') { p[k] = p[k] === v ? '' : v; if (k === 'seeks' && !p.seeks) p.seeks = 'Alle'; if (k === 'seeks') p.s.seeks = p.seeks; }
+        else p[k] = v;
+        const sA = this.body.querySelector('.scroll'), top = sA.scrollTop; this.body.innerHTML = this.profileHtml(); this.body.querySelector('.scroll').scrollTop = top; this.profPreview(); return;
+      }
+      default: break;
+    }
+    this._draw();
+  }
+}
