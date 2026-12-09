@@ -98,14 +98,16 @@ class Phone {
     const rmax = REACH[p.s.reach];
     const n = list.length;
     let zone = `${n} ${n === 1 ? 'Mensch' : 'Menschen'} in dieser Zone`;
-    if (!p.link) zone = 'Keine Funkverbindung – suche weiter …';
+    if (!p.wifi) zone = 'Wi-Fi aus – keine Suche möglich';
+    else if (p.perm.nearby !== 'granted') zone = 'Keine Erlaubnis für „Geräte in der Nähe“';
+    else if (!p.link) zone = 'Keine Funkverbindung – suche weiter …';
     else if (!p.visible) zone = `${n} in Reichweite · du schaust nur zu`;
     else if (p.paused) zone = 'Sichtbarkeit pausiert';
     const o = this.sel && this.other(this.sel);
     const sel = o && p.known.has(o.id) ? o : null;
     return `<div class="row" style="align-items:flex-start;justify-content:space-between;gap:16px"><div class="col" style="gap:4px"><span style="font-size:15px;color:var(--sub)">Hallo ${esc(p.name || 'du')}</span><h1 style="max-width:270px">Wer ist gerade in deiner Zone?</h1></div><button class="ib" style="width:44px;height:44px;border:2px solid #3f3b94" data-act="tab" data-t="profil" aria-label="Dein Profil">${avatar(p.av, 36)}</button></div>
 <div class="card row" style="margin-top:16px;padding:12px 16px;gap:12px">${I.wifi(p.link ? '#6fd0ff' : '#ff8a8a', 22)}<div class="col"><span style="font-size:16px;font-weight:500">WiFiDating-Zone</span><span class="sub">${zone}</span></div></div>
-<svg width="350" height="320" viewBox="20 0 350 320" role="img" aria-label="Radar" style="display:block;margin:4px -10px 0;width:370px"><defs><linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6f91"/><stop offset="1" stop-color="#6fd0ff"/></linearGradient></defs>${arcs}<circle cx="195" cy="298" r="20" fill="#ff6f91" opacity=".25"/><circle cx="195" cy="298" r="12" fill="#ff6f91"/>${dots}</svg>
+${this.radioBanner()}<svg width="350" height="320" viewBox="20 0 350 320" role="img" aria-label="Radar" style="display:block;margin:4px -10px 0;width:370px"><defs><linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6f91"/><stop offset="1" stop-color="#6fd0ff"/></linearGradient></defs>${arcs}<circle cx="195" cy="298" r="20" fill="#ff6f91" opacity=".25"/><circle cx="195" cy="298" r="12" fill="#ff6f91"/>${dots}</svg>
 ${this.selCard(sel)}`;
   }
   selCard(o) {
@@ -169,7 +171,7 @@ ${sec('Gegenseitig', mat, o => this.personRow(o, { sub: 'Chat offen', btn: `<but
     const p = this.p;
     const pins = ZONES.map(z => `<g data-act="pickzone" data-id="${z.id}" style="cursor:pointer" role="button" aria-label="${esc(z.name)}"><circle cx="${z.x * 3.3}" cy="${z.y * 1.9}" r="${this.zid === z.id ? 18 : 13}" fill="${isOpen(z) ? '#6fd0ff' : '#ff8fab'}" opacity="${this.zid === z.id ? 1 : .8}"/><text x="${z.x * 3.3}" y="${z.y * 1.9 + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#11143a">${z.id === 'bus' ? 'B' : z.id === 'markt' ? 'M' : 'P'}</text></g>`).join('');
     const lines = ZONES.flatMap(z => z.nb.filter(n => n > z.id).map(n => { const t = zoneOf(n); return `<line x1="${z.x * 3.3}" y1="${z.y * 1.9}" x2="${t.x * 3.3}" y2="${t.y * 1.9}" stroke="#4a4fa8" stroke-dasharray="4 5" stroke-width="2"/>`; })).join('');
-    return `<div class="scroll"><div class="row"><button class="ib" data-act="back" aria-label="Zurück">${I.back}</button><h1>Zonenkarte</h1></div><p class="t" style="font-size:15px">Gandia · feste, geprüfte Zonen. Die Liste lädt die App beim Start aus dem Netz, der Standort bleibt auf dem Handy.</p>
+    return `<div class="scroll"><div class="row"><button class="ib" data-act="back" aria-label="Zurück">${I.back}</button><h1>Zonenkarte</h1></div>${this.zNotice ? `<div class="card hi pad" style="margin-top:12px;border-color:#ffd36e;font-size:14px;line-height:20px">${esc(this.zNotice)}</div>` : ''}${this.staleBanner()}<p class="t" style="font-size:15px">Gandia · feste, geprüfte Zonen. Die Liste lädt die App beim Start aus dem Netz, der Standort bleibt auf dem Handy.</p>
 <svg viewBox="0 0 330 190" width="350" height="202" style="margin-top:12px;border:1px solid var(--line);border-radius:20px;background:#1b1f4d;display:block" role="img" aria-label="Karte von Gandia mit drei Zonen"><path d="M0 150 Q80 120 160 140 T330 120" stroke="#2a2e70" stroke-width="10" fill="none"/>${lines}${pins}</svg>
 <h2 class="sec">Zonen</h2><div class="card">${ZONES.map((z, i) => `${i ? '<div class="sep"></div>' : ''}<button class="srow" data-act="pickzone" data-id="${z.id}" style="${this.zid === z.id ? 'background:#232766' : ''}"><span class="col"><span>${esc(z.name)}</span><span class="sub" style="font-weight:400">${z.kind} · ${winText(z)}</span></span>${this.zoneBadge(z)}</button>`).join('')}</div>
 <div class="col" style="gap:10px;margin-top:16px"><button class="btn" data-act="usezone">${esc(zoneOf(this.zid).name)} auswählen</button><button class="btn blue" data-act="share" data-id="${this.zid}">Zone teilen</button><button class="btn ghost" data-act="go" data-s="propose">Zone vorschlagen</button></div></div>`;
@@ -202,13 +204,86 @@ ${sec('Gegenseitig', mat, o => this.personRow(o, { sub: 'Chat offen', btn: `<but
     const draft = { subject: q === 'Zone vorschlagen' ? 'Zonenvorschlag' : q, body: q === 'Feedback' || !['Problem melden', 'Zone vorschlagen'].includes(q) ? q === 'Feedback' ? 'Mein Feedback:\n' : q + '\n' : q === 'Problem melden' ? 'Problem:\n(Optional: App-/Android-Version)' : 'Ort:\nArt:\nZeitfenster:' };
     this.sup.push({ draft }); W.L(`✉ ${this.p.name || 'Gast'} im Support-Chat: ${q.slice(0, 30)} → E-Mail-Entwurf`);
   }
+
+  /* ---------- Berechtigungen ---------- */
+  permInfo(k) {
+    const a12 = W.android <= 12;
+    return {
+      nearby: { icon: '📡', title: 'Geräte in der Nähe', why: a12 ? 'Damit dein Handy per Bluetooth und Wi-Fi Direct andere Handys in der Zone findet. Auf Android 12 braucht Wi-Fi Direct dafür zusätzlich den Standort (nächster Schritt).' : 'Damit dein Handy per Bluetooth und Wi-Fi Direct andere Handys in der Zone findet und sich mit ihnen verbindet. Android bündelt beides unter „Geräte in der Nähe“.', not: ['Kein Zugriff auf deine Kontakte', 'Kein Internet, kein Server', 'Keine Weitergabe an Dritte'], dlg: 'WiFiDating erlauben, Geräte in der Nähe zu finden und sich mit ihnen zu verbinden?', opts: ['Zulassen', 'Nicht zulassen'] },
+      loc: { icon: '📍', title: 'Standort', why: 'Nur damit die App auf deinem Handy erkennt, ob du in einer Zone bist. Der Standort wird nie mit deinem Profil verknüpft und verlässt das Handy nicht.' + (a12 ? ' Auf Android 12 verlangt Wi-Fi Direct ihn außerdem.' : ''), not: ['Nie im Profil, Chat oder Funk', 'Kein Bewegungsprofil', 'Keine Weitergabe'], dlg: 'Auf den Standort dieses Geräts zugreifen?', opts: ['Bei Nutzung der App', 'Nur dieses Mal', 'Nicht zulassen'] },
+      notif: { icon: '🔔', title: 'Benachrichtigungen', why: 'Damit du merkst, wenn dir jemand ein Herz oder eine Nachricht schickt. Alle Benachrichtigungen entstehen lokal auf deinem Handy.', not: ['Keine Werbung', 'Keine Push-Dienste von Google', 'Du kannst sie jederzeit ausschalten'], dlg: 'WiFiDating erlauben, dir Benachrichtigungen zu senden?', opts: ['Zulassen', 'Nicht zulassen'] },
+    }[k];
+  }
+  permStatus(k) { const v = this.p.perm[k]; return v === 'granted' ? 'Erlaubt' : v === 'denied' ? 'Nicht erlaubt' : v === 'blocked' ? 'Gesperrt (Systemeinstellungen)' : 'Nicht gefragt'; }
+  needPerm() { const p = this.p; if (p.perm.nearby === 'ask' || p.perm.loc === 'ask' || p.perm.notif === 'ask') return true; return false; }
+  startPerm(from) { this.permSteps = ['nearby', 'loc', 'notif'].filter(k => this.p.perm[k] === 'ask'); this.permI = 0; this.permDlg = null; this.screen = 'perm'; this.built = null; }
+  permHtml() {
+    const k = this.permSteps[this.permI]; const inf = this.permInfo(k);
+    const dlg = this.permDlg ? `<div style="position:absolute;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:28px;z-index:20"><div style="background:#2b2d3a;color:#fff;border-radius:28px;padding:24px;width:100%;font-family:system-ui,sans-serif"><div style="font-size:28px;text-align:center">${inf.icon}</div><div style="font-size:17px;line-height:23px;text-align:center;margin:12px 0 16px">${inf.dlg}</div>${inf.opts.map((o, i) => `<button data-act="pdlg" data-v="${i}" style="width:100%;height:46px;margin-top:8px;border-radius:23px;border:0;background:${i === inf.opts.length - 1 ? '#3d4050' : '#a8c7fa'};color:${i === inf.opts.length - 1 ? '#fff' : '#062e6f'};font-size:15px;font-weight:600">${o}</button>`).join('')}<div style="margin-top:12px;font-size:11px;text-align:center;color:#9aa">Labor-Nachbau (Android ${W.android <= 12 ? '12' : '13+'}). Echte Dialogtexte je Version prüfen.</div></div></div>` : '';
+    return `<div class="scroll" style="display:flex;flex-direction:column"><div class="row" style="justify-content:space-between"><span class="small">Schritt ${this.permI + 1} von ${this.permSteps.length}</span><button class="chip" style="height:34px;padding:0 12px;font-size:13px" data-act="permskip">Später</button></div>
+<div style="font-size:54px;margin-top:24px">${inf.icon}</div><h1 style="margin-top:12px">${inf.title}</h1>
+<h2 class="sec" style="margin-top:20px">Wofür?</h2><p class="t" style="margin:0;font-size:15px">${inf.why}</p>
+<h2 class="sec">Was nicht passiert</h2><div class="card">${inf.not.map((n, i) => `${i ? '<div class="sep"></div>' : ''}<div class="row" style="min-height:45px;padding:0 16px;font-size:15px">${I.ok()}<span>${n}</span></div>`).join('')}</div>
+<div class="col" style="margin-top:auto;padding-top:20px;gap:10px"><button class="btn" data-act="pnext">Weiter</button><span class="small" style="text-align:center">Danach fragt Android noch einmal. Du entscheidest.</span></div></div>${dlg}`;
+  }
+  permAnswer(k, i) {
+    const p = this.p, inf = this.permInfo(k); const label = inf.opts[i];
+    const ok = label !== 'Nicht zulassen';
+    if (ok) { p.perm[k] = 'granted'; p.denied[k] = 0; }
+    else { p.denied[k]++; p.perm[k] = p.denied[k] >= 2 ? 'blocked' : 'denied'; }
+    W.L(`🔐 ${p.name || 'Gast'}: ${inf.title} → ${label}${!ok && p.perm[k] === 'blocked' ? ' (Android fragt nicht mehr)' : ''}`, ok ? 'g' : 'w');
+    redraw(p);
+  }
+  permNext() {
+    this.permDlg = null; this.permI++;
+    if (this.permI >= this.permSteps.length) { if (this.prevSettings) { this.prevSettings = false; this.screen = 'settings'; this.built = null; return; } return this.afterPerm(); }
+    this.built = null;
+  }
+  /* Was fehlt, um die Zone zu betreten? */
+  blocker() {
+    const p = this.p;
+    if (p.perm.nearby !== 'granted') return 'nearby';
+    if (W.android <= 12 && p.perm.loc !== 'granted') return 'loc12';
+    return null;
+  }
+  afterPerm() {
+    const b = this.blocker();
+    if (b) { this.errKind = b; this.screen = 'err'; this.built = null; return; }
+    this.doEnter();
+  }
+  doEnter() {
+    const p = this.p;
+    if (p.perm.loc !== 'granted') this.toast('Ohne Standort erkennt die App deine Zone nicht selbst. Du hast sie von Hand gewählt.');
+    enterZone(p, this.enterVisible, this.zid); this.screen = 'main'; this.tab = 'radar'; this.built = null;
+  }
+  errHtml() {
+    const k = this.errKind;
+    const t = {
+      nearby: ['📡', 'Ohne „Geräte in der Nähe“ geht es nicht', 'WiFiDating findet andere nur über Bluetooth und Wi-Fi Direct. Ohne diese Erlaubnis kannst du die Zone nicht betreten. Zonenkarte und Support funktionieren weiter.'],
+      loc12: ['📍', 'Auf Android 12 braucht Wi-Fi Direct den Standort', 'Das verlangt Android, nicht wir. Der Standort wird nur für die Zonenerkennung genutzt und nie mit deinem Profil verknüpft. Ab Android 13 ist er dafür nicht nötig.'],
+    }[k] || ['⚠', 'Etwas fehlt', ''];
+    const key = k === 'nearby' ? 'nearby' : 'loc'; const blocked = this.p.perm[key] === 'blocked';
+    return `<div class="scroll" style="display:flex;flex-direction:column"><div style="font-size:54px">${t[0]}</div><h1 style="margin-top:12px">${t[1]}</h1><p class="t">${t[2]}</p>
+<div class="col" style="margin-top:auto;padding-top:20px;gap:10px">${blocked ? `<button class="btn" data-act="sysset" data-k="${key}">Systemeinstellungen öffnen</button><span class="small" style="text-align:center">Android fragt nicht mehr nach. Erlaube es dort von Hand (im Labor simuliert).</span>` : `<button class="btn" data-act="reask" data-k="${key}">Erneut fragen</button>`}<button class="btn ghost" data-act="errback">Zurück zur Zonenübersicht</button></div></div>`;
+  }
+  radioBanner() {
+    const p = this.p; let h = '';
+    const det = id => `<button class="chip" style="height:34px;padding:0 12px;font-size:13px" data-act="webhelp" data-id="${id}">Mehr dazu (braucht Internet)</button>`;
+    if (!p.wifi) h += `<div class="card hi pad col" style="margin-top:12px;gap:8px;border-color:#ff8a8a"><span style="font-weight:700">Wi-Fi ist aus</span><span class="sub">Schalte Wi-Fi in den Android-Schnelleinstellungen ein. Ohne Wi-Fi findet dein Handy niemanden und niemand dich.</span>${det('wifi-aus')}</div>`;
+    else if (!p.btOn) h += `<div class="card pad col" style="margin-top:12px;gap:8px"><span style="font-weight:700">Bluetooth ist aus</span><span class="sub">Es geht weiter, aber die Suche dauert länger. Mit Bluetooth findet dein Handy Leute schneller.</span>${det('bluetooth-aus')}</div>`;
+    return h;
+  }
+  staleBanner() {
+    if (W.zoneAge <= 30) return '';
+    return `<div class="card pad col" style="margin-top:12px;gap:8px;border-color:#ffd36e"><span style="font-weight:700">Zonenliste veraltet</span><span class="sub">Zuletzt aktualisiert vor ${W.zoneAge} Tagen. Orte und Zeitfenster stimmen vielleicht nicht mehr. Aktualisieren braucht kurz Internet (GitHub sieht dabei deine IP-Adresse).</span><button class="chip" style="height:36px;padding:0 14px;font-size:14px" data-act="zrefresh">Jetzt aktualisieren</button></div>`;
+  }
   /* Beitritt */
   joinHtml() {
     const p = this.p;
     const info = (t, s, first) => `${first ? '' : '<div class="sep"></div>'}<div class="col" style="padding:14px 16px;gap:4px"><span style="font-size:16px;line-height:22px;font-weight:700">${t}</span><span style="font-size:15px;line-height:21px;color:#c9cdf2">${s}</span></div>`;
     return `<div class="scroll" style="display:flex;flex-direction:column"><div class="row" style="gap:10px">${I.wifi('#ff8fab', 32)}<span style="font-size:18px;font-weight:700">${esc(zoneOf(this.zid).name)}</span></div>
 <div class="row" style="margin-top:8px;gap:8px">${this.zoneBadge(zoneOf(this.zid))}<button class="chip" style="height:34px;padding:0 12px;font-size:13px" data-act="go" data-s="zones">Andere Zone</button></div>
-${isOpen(zoneOf(this.zid)) ? '' : `<div class="card hi pad" style="margin-top:12px;font-size:14px;line-height:20px">Gerade außerhalb des Zeitfensters (${winText(zoneOf(this.zid))}). Du kannst trotzdem betreten, wahrscheinlich ist aber niemand da – Grüße warten trotzdem.</div>`}
+${this.staleBanner()}${isOpen(zoneOf(this.zid)) ? '' : `<div class="card hi pad" style="margin-top:12px;font-size:14px;line-height:20px">Gerade außerhalb des Zeitfensters (${winText(zoneOf(this.zid))}). Du kannst trotzdem betreten, wahrscheinlich ist aber niemand da – Grüße warten trotzdem.</div>`}
 <h1 style="margin-top:20px;font-size:32px;line-height:38px">Willkommen in der Zone</h1><p class="t">Hier nutzen Menschen WiFiDating. Dein Handy verbindet sich direkt mit anderen, ohne Router und ohne Internet.</p>
 <div class="card row" style="margin-top:20px;padding:14px 16px">${avatar(p.av, 48)}<div class="col" style="flex:1"><span style="font-size:18px;font-weight:700">${esc(p.name || 'Ohne Namen')}, ${esc(p.age)}</span><span class="sub">Alles freiwillig. So sehen dich andere.</span></div><button class="chip" style="height:44px;padding:0 14px" data-act="go" data-s="profile">Ändern</button></div>
 <div class="card" style="margin-top:16px">${info('Dein Handy sucht direkt', 'Per Wi-Fi Direct, von Handy zu Handy. Ohne Router, ohne Internet, ohne Server.', 1)}${info('Andere sehen nur wenig', 'Avatar, Name und Altersgruppe, wenn du sie angibst. Keine Fotos, keine Entfernung, kein Standort.')}${info('Beim Gehen wird gelöscht', 'Chats, Herzen und Radar. Nur dein Minimalprofil bleibt für den nächsten Besuch.')}</div>
@@ -236,9 +311,11 @@ ${isOpen(zoneOf(this.zid)) ? '' : `<div class="card hi pad" style="margin-top:12
 ${sec('Sichtbarkeit', tg('Für andere sichtbar', 'Menschen in deiner Zone können dein Profil entdecken.', p.visible, 'visible') + tg('Nur in vertrauten Zonen', 'Du bist nur in Zonen sichtbar, die du freigegeben hast.', s.trusted, 'trusted', 1) + seg('Reichweite', 'Wie weit deine Suche von Handy zu Handy reicht.', ['Kurz', 'Mittel', 'Weit'], s.reach, 'reach') + tg('Sichtbarkeit pausieren', '', p.paused, 'paused'))}
 ${sec('Mein Profil (alles freiwillig)', nav('Profil bearbeiten', esc(p.name || '–') + ', ' + p.age, 'prof') + tg('Details erst nach gegenseitigem Herz', 'Vorher sehen andere nur Avatar, Name und Altersgruppe.', s.onlyAfterHeart, 'onlyAfterHeart'))}
 ${sec('Wen ich sehe', seg('Interessiert an', 'Nur diese Profile erscheinen auf deinem Radar.', ['Frauen', 'Männer', 'Alle'], s.seeks, 'seeks') + tg('Profile ohne Angaben ausblenden', '', s.hideEmpty, 'hideEmpty'))}
-${sec('Privatsphäre und Sicherheit', tg('App-Sperre', 'Face ID oder Gerätecode beim Öffnen.', s.lock, 'lock', 1) + tg('Wechselnde Gerätekennung', 'Deine Kennung im Netz ändert sich regelmäßig, damit dich niemand verfolgen kann.', s.rotate, 'rotate') + tg('Screenshots verhindern', 'Blendet Profile und Chats in Aufnahmen aus.', s.shots, 'shots', 1) + nav('Blockierte Personen', p.blocked.size + (p.blocked.size ? ' · tippen zum Leeren' : ''), 'unblock'))}
+${sec('Privatsphäre und Sicherheit', tg('App-Sperre', 'Face ID oder Gerätecode beim Öffnen.', s.lock, 'lock', 1) + tg('Wechselnde Gerätekennung', 'Deine Kennung im Netz ändert sich regelmäßig, damit dich niemand verfolgen kann.', s.rotate, 'rotate') + tg('Screenshots verhindern', 'Blendet Profile und Chats in Aufnahmen aus.', s.shots, 'shots', 1) + nav('Blockierte Personen', p.blockList.length ? `${p.blockList.filter(b => b.kind === 'stark').length} stark · ${p.blockList.filter(b => b.kind === 'grob').length} grob · tippen zum Leeren` : '0', 'unblock') + nav('Kennung erneuern', 'Jetzt', 'renew'))}
+<p class="small" style="margin:8px 4px 0">Kennung erneuern = neues Profil im Funk. Wer dich blockiert hatte, erkennt dich dann nur noch an Avatar, Name und Altersgruppe.</p>
 ${sec('Benachrichtigungen', tg('Neue Personen in der Zone', 'Nur in vertrauten Zonen.', s.notifNew, 'notifNew', 1) + tg('Herz erhalten', '', s.notifHeart, 'notifHeart') + tg('Neue Nachrichten', '', s.notifMsg, 'notifMsg'), 'Alle Benachrichtigungen entstehen lokal auf deinem Gerät.')}
 ${sec('Verbindung', tg('Nur Wi-Fi Direct', 'Dein Handy verbindet sich direkt, ohne Router und ohne Internet.', s.wifiOnly, 'wifiOnly', 1) + tg('Bluetooth als Ergänzung', 'Hilft Wi-Fi Direct, Menschen in der Nähe zu finden.', s.bt, 'bt') + tg('Suche im Hintergrund', 'Meldet sich auch bei geschlossener App. Verbraucht mehr Akku.', s.bgSearch, 'bgSearch') + seg('Suchintervall', 'Wie oft die App nach Menschen sucht.', ['Sparsam', 'Normal', 'Schnell'], s.interval, 'interval'))}
+${sec('Berechtigungen', ['nearby', 'loc', 'notif'].map(k => `<div class="sep"></div><button class="srow" data-act="permrow" data-k="${k}"><span>${this.permInfo(k).title}</span><span class="row" style="gap:6px"><span style="font-size:15px;color:var(--sub);font-weight:400">${this.permStatus(k)}</span>${I.chev}</span></button>`).join(''), 'WiFiDating braucht nie deine Kontakte und speichert keinen Standort.')}
 ${sec('Daten und Speicher', tg('Chats automatisch löschen', 'Nachrichten verschwinden nach 7 Tagen von diesem Gerät.', s.autoDel, 'autoDel', 1) + `<div class="sep"></div><div class="col" style="padding:14px 16px;gap:12px"><span class="sub">Profil, Herzen und Chats werden endgültig von diesem Gerät entfernt.</span><button class="btn red" data-act="wipe">Alle Daten löschen</button></div>`)}
 <p class="small" style="margin:20px 4px 0">Version 1.0 · Labor-Simulation</p></div>`;
   }
@@ -265,7 +342,7 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
   /* Chat */
   chatBuild() {
     const o = this.other(this.chatWith) || { name: '?', age: '', av: 0 };
-    return `<div class="row" style="padding:28px 20px 12px;border-bottom:1px solid var(--line2)"><button class="ib" data-act="chatback" aria-label="Zurück">${I.back}</button>${avatar(o.av, 44)}<div class="col" style="flex:1"><span style="font-size:18px;line-height:22px;font-weight:700">${esc(o.name)}, ${esc(o.age)}</span><span class="sub" id="chSt" style="display:flex;align-items:center;gap:6px"></span></div></div>
+    return `<div class="row" style="padding:28px 20px 12px;border-bottom:1px solid var(--line2)"><button class="ib" data-act="chatback" aria-label="Zurück">${I.back}</button>${avatar(o.av, 44)}<div class="col" style="flex:1"><span style="font-size:18px;line-height:22px;font-weight:700">${esc(o.name)}, ${esc(o.age)}</span><span class="sub" id="chSt" style="display:flex;align-items:center;gap:6px"></span></div><button class="chip" style="height:36px;padding:0 12px;font-size:13px" data-act="cblock">Blockieren</button></div>
 <div class="msgs" id="chMsgs"></div>
 <div class="col" style="padding:12px 20px 20px;background:var(--deep);border-top:1px solid var(--line2);gap:10px" id="chFoot"><div class="row" style="gap:8px" id="chChips"><button class="chip" data-act="quick" data-q="Wie ist dein Tag?">Wie ist dein Tag?</button><button class="chip" data-act="quick" data-q="Kaffee zusammen?">Kaffee zusammen?</button></div><div class="row" style="gap:8px"><input class="tx" id="msgIn" style="border-radius:22px;height:44px;flex:1;min-width:0" placeholder="Nachricht schreiben" aria-label="Nachricht schreiben" autocomplete="off"><button class="ib" style="background:var(--grad);border:0;color:var(--bg)" data-act="send" aria-label="Senden">${I.up}</button></div><span class="small" style="text-align:center;line-height:16px" id="chNote">Direkt von Handy zu Handy. Der Chat bleibt auf euren Geräten.</span></div>`;
   }
@@ -308,7 +385,9 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
       case 'sel': this.sel = d.id; this.dismissed.delete(d.id); break;
       case 'heart': if (o) { sendHeart(p, o); this.sel = o.id; } break;
       case 'later': this.dismissed.add(d.id); this.sel = null; break;
-      case 'block': if (o) { p.blocked.add(o.id); p.known.delete(o.id); this.sel = null; W.L(`${p.name} blockiert ${o.name}`); } break;
+      case 'block': if (o) { const k = blockPerson(p, o); this.sel = null; this.toast(k === 'stark' ? 'Blockiert. Die Person bleibt auch nach einem Kennungswechsel weg, solange sie ihr Profil behält.' : 'Blockiert (grob): Ich kenne nur Avatar, Name und Altersgruppe. Ändert die Person eins davon, taucht sie wieder auf. Nach dem ersten Herz oder Chat blockiert es stärker.'); } break;
+      case 'cblock': { const t = this.other(this.chatWith); if (t) { const k = blockPerson(p, t); p.chats.delete(t.id); p.sent.delete(t.id); p.got.delete(t.id); p.match.delete(t.id); this.screen = 'main'; this.tab = 'chats'; this.built = null; this.toast(k === 'stark' ? 'Blockiert (stark). Chat gelöscht, die Person merkt nichts.' : 'Blockiert (grob). Chat gelöscht.'); } break; }
+      case 'renew': renewIdentity(p, false); this.toast('Neue Kennung. Wen du blockiert hattest, kennt dich ab jetzt nur noch an Avatar, Name und Altersgruppe – und wer dich blockiert hat, erkennt dich so auch nicht mehr an der Kennung.'); break;
       case 'chat': if (o) { this.chatWith = o.id; this.screen = 'chat'; this.built = null; chatOf(p, o).unread = 0; } break;
       case 'chatback': { const c = p.chats.get(this.chatWith); if (c && c.ended) { p.chats.delete(this.chatWith); W.L(`Chat gelöscht bei ${p.name}`); } this.screen = 'main'; this.tab = 'chats'; this.built = null; break; }
       case 'send': this.sendCur(); return;
@@ -316,7 +395,16 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
       case 'supback': this.screen = 'main'; this.tab = 'chats'; this.built = null; break;
       case 'sq': this.supSay(d.q); break;
       case 'ssend': { const i = this.body.querySelector('#supIn'); if (i && i.value.trim()) { this.supSay(i.value.trim().slice(0, 200)); i.value = ''; } break; }
-      case 'pickzone': this.zid = d.id; break;
+      case 'pnext': this.permDlg = true; break;
+      case 'pdlg': { const k = this.permSteps[this.permI]; this.permAnswer(k, +d.v); this.permNext(); break; }
+      case 'permskip': this.permNext(); break;
+      case 'reask': { p.perm[d.k] = 'ask'; this.permSteps = [d.k]; this.permI = 0; this.permDlg = null; this.screen = 'perm'; this.built = null; break; }
+      case 'sysset': p.perm[d.k] = 'granted'; p.denied[d.k] = 0; W.L(`⚙ ${p.name}: ${d.k} in den Systemeinstellungen erlaubt`, 'g'); this.toast('Erlaubnis in den Systemeinstellungen erteilt (simuliert).'); this.afterPerm(); break;
+      case 'errback': this.screen = 'zones'; this.built = null; break;
+      case 'webhelp': if (W.internet) this.toast('Hilfeseite auf GitHub geöffnet: wifidating.github.io/hilfe/' + d.id + ' (simuliert)'); else this.toast('Kein Internet. Der kurze Hilfetext hier reicht meist.', 'warn'); break;
+      case 'zrefresh': if (W.internet) { W.zoneAge = 0; W.L('🔄 Zonenliste aktualisiert (GitHub sieht die IP-Adresse)'); this.toast('Zonenliste ist aktuell.'); } else this.toast('Kein Internet – Zonenliste bleibt wie sie ist.', 'warn'); break;
+      case 'permrow': { const k = d.k; if (p.perm[k] === 'granted') { p.perm[k] = 'denied'; W.L(`⚙ ${p.name}: ${k} widerrufen`, 'w'); this.toast('In den Systemeinstellungen widerrufen (simuliert).'); } else if (p.perm[k] === 'blocked') { this.toast('Android fragt nicht mehr. Bitte in den Systemeinstellungen erlauben.', 'warn'); p.perm[k] = 'granted'; } else { p.perm[k] = 'ask'; this.permSteps = [k]; this.permI = 0; this.permDlg = null; this.prevSettings = true; this.screen = 'perm'; this.built = null; } break; }
+      case 'pickzone': this.zid = d.id; this.zNotice = ''; break;
       case 'usezone': this.screen = p.inZone ? 'main' : 'join'; this.built = null; if (p.inZone) { this.tab = 'profil'; this.toast('Du bist in einer Zone. Zum Wechseln erst „Zone verlassen“.'); } break;
       case 'gpost': { const g = postGreet(p, this.gDraft); if (g) { this.gDraft = ''; this.seenGreets.add(g.id); } else this.toast('Dein Gruß ist leer oder du hast hier schon einen.', 'warn'); break; }
       case 'greport': { const g = W.board[p.zone].find(x => x.id === d.id); if (g && reportGreet(p, g)) { this.makeDraft('Gruß melden', `Gruß-Kennung: ${g.id}\nZone: ${zoneOf(g.zone).name}\n(Es wird kein Profil und kein Standort angehängt.)`); this.toast('Meldung vorbereitet: E-Mail-Entwurf an das Support-Profil.'); } break; }
@@ -327,12 +415,12 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
       case 'go': this.prev = this.screen; this.screen = d.s; this.built = null; break;
       case 'prof': this.prev = 'settings'; this.screen = 'profile'; this.built = null; break;
       case 'back': if (this.screen === 'propose') { this.screen = 'zones'; this.built = null; break; } if (this.screen === 'zones') { this.screen = p.inZone ? 'main' : 'join'; if (p.inZone) this.tab = 'zone'; this.built = null; break; } this.screen = this.screen === 'profile' && this.prev === 'settings' ? 'settings' : (p.inZone ? (this.screen === 'settings' ? 'main' : (this.prev && this.prev !== 'profile' ? this.prev : (p.inZone ? 'main' : 'join'))) : 'join'); if (this.screen === 'main') this.tab = 'profil'; this.built = null; this.prev = null; break;
-      case 'enter': enterZone(p, d.v === '1', this.zid); this.screen = 'main'; this.tab = 'radar'; break;
+      case 'enter': this.enterVisible = d.v === '1'; if (this.needPerm()) this.startPerm(); else this.afterPerm(); break;
       case 'leave': leaveZone(p, 'selbst'); this.screen = 'leave'; this.sel = null; break;
       case 'done': this.screen = 'join'; break;
       case 'share': { const url = d.id ? 'https://wifidating.github.io/z/' + d.id : 'https://wifidating.github.io'; navigator.clipboard && navigator.clipboard.writeText(url).catch(() => {}); this.toast('Link kopiert: ' + url.replace('https://', '')); break; }
-      case 'wipe': leaveZone(p, 'Daten gelöscht'); Object.assign(p, { name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '', s: DEFAULT_S(), paused: false, visible: true }); p.blocked.clear(); this.screen = 'join'; W.L(`${p.name || 'Gast'}: alle Daten gelöscht`); break;
-      case 'unblock': p.blocked.clear(); break;
+      case 'wipe': leaveZone(p, 'Daten gelöscht'); Object.assign(p, { name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '', s: DEFAULT_S(), paused: false, visible: true }); p.blockList = []; this.screen = 'join'; W.L(`${p.name || 'Gast'}: alle Daten gelöscht`); break;
+      case 'unblock': p.blockList = []; W.L(`${p.name}: Blockierliste geleert`); break;
       case 'tog': { const k = d.k; if (k === 'visible' || k === 'paused') p[k] = !p[k]; else p.s[k] = !p.s[k]; W.L(`${p.name || 'Gast'}: ${k} → ${k === 'visible' || k === 'paused' ? p[k] : p.s[k]}`); break; }
       case 'seg': p.s[d.k] = d.v; W.L(`${p.name || 'Gast'}: ${d.k} → ${d.v}`); break;
       case 'pf': {

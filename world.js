@@ -43,9 +43,9 @@ const GREETS = ['Schönen Abend an alle! Ich sitze am Fenster.', 'Heute Spieleab
 /* ---------- Welt ---------- */
 const W = {
   vt: 0, skew: 0, speed: 1, paused: false, q: [], qid: 0, P: new Map(), phones: [], logs: [],
-  clock: { day: 'Fr', h: 19.5 }, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
-  st: { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0 },
-  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true },
+  clock: { day: 'Fr', h: 19.5 }, android: 13, internet: true, zoneAge: 0, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
+  st: { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 },
+  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true },
   after(ms, fn) { const e = { t: W.vt + ms, fn, id: ++W.qid }; W.q.push(e); return e; },
   step(dt) {
     if (W.paused) return;
@@ -58,31 +58,64 @@ const W = {
   L(msg, kind) { const e = { t: W.vt, msg, kind: kind || '' }; W.logs.push(e); if (W.logs.length > 400) W.logs.shift(); if (W.onLog) W.onLog(e); },
 };
 let PID = 0;
+/* Wechselnde Kennung: aus einem geheimen Seed pro Epoche abgeleitet (Labor-Hash, kein echtes Krypto) */
+const hsh = t => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); };
+const EPOCH = 20000;
+const epochOf = vt => Math.floor(vt / EPOCH);
+const eph = (seed, ep) => hsh(seed + ':' + ep);
+const beaconNow = p => p.s.rotate ? eph(p.seed, epochOf(W.vt)) : eph(p.seed, 0);
+const printOf = o => `${o.av}|${(o.name || '').trim().toLowerCase()}|${o.age}`;
 const DEFAULT_S = () => ({ trusted: true, reach: 'Mittel', onlyAfterHeart: true, seeks: 'Alle', hideEmpty: false, rotate: true, bt: true, bgSearch: false, interval: 'Normal', notifNew: true, notifHeart: true, notifMsg: true, autoDel: false, wifiOnly: true, lock: true, shots: false });
 function mkPerson(o) {
-  return Object.assign({
+  const pp = Object.assign({
     id: 'p' + (++PID), zone: 'bus', name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '',
     inZone: false, visible: true, paused: false, x: .5, y: .5, bot: null, human: false, phone: null,
-    sent: new Set(), got: new Set(), match: new Set(), blocked: new Set(), chats: new Map(), known: new Map(), pend: new Set(),
-    link: true, bg: false, s: DEFAULT_S(), beacon: hex(), beaconSince: 0, bgNotes: [],
+    sent: new Set(), got: new Set(), match: new Set(), blockList: [], seedsOf: new Map(), seed: hex() + hex(), chats: new Map(), known: new Map(), pend: new Set(),
+    link: true, wifi: true, btOn: true, perm: { nearby: 'ask', loc: 'ask', notif: 'ask' }, denied: { nearby: 0, loc: 0, notif: 0 }, bg: false, s: DEFAULT_S(), beacon: '', beaconSince: 0, bgNotes: [], lonely: 0,
   }, o);
+  pp.beacon = beaconNow(pp);
+  return pp;
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const ringOf = d => d < .22 ? 0 : d < .45 ? 1 : d < .8 ? 2 : -1;
 const REACH = { Kurz: 0, Mittel: 1, Weit: 2 };
-const discoverable = p => p.inZone && p.visible && !p.paused && p.link && !(p.bg && !p.s.bgSearch);
+function hides(v, o) {
+  const ep = epochOf(W.vt);
+  return v.blockList.some(b => b.kind === 'stark' ? [eph(b.seed, ep), eph(b.seed, ep - 1), eph(b.seed, 0)].includes(o.beacon) : b.print === printOf(o));
+}
+function blockPerson(p, o) {
+  const seed = p.seedsOf.get(o.id);
+  const e = seed ? { kind: 'stark', seed, name: o.name, av: o.av } : { kind: 'grob', print: printOf(o), name: o.name, av: o.av };
+  p.blockList.push(e); p.known.delete(o.id);
+  W.L(`🚫 ${p.name} blockiert ${o.name} (${e.kind === 'stark' ? 'stark: Blockier-Kennung aus Herz/Chat' : 'grob: nur Avatar, Name, Altersgruppe'})`, 'w');
+  return e.kind;
+}
+function renewIdentity(p, withLook) {
+  const oldSeed = p.seed, oldPrint = printOf(p);
+  p.seed = hex() + hex(); p.beacon = beaconNow(p); p.beaconSince = W.vt;
+  if (withLook) p.av = (p.av + 3) % 8;
+  W.L(`🔁 ${p.name} erneuert die Kennung${withLook ? ' und den Avatar' : ''}`);
+  for (const h of people()) for (const b of h.blockList) {
+    if ((b.kind === 'stark' && b.seed === oldSeed) || (b.kind === 'grob' && b.print === oldPrint)) {
+      if (!hides(h, p)) { W.st.evaded++; W.L(`⚠ Blockierung von ${h.name} gegen ${p.name} umgangen (${b.kind})`, 'w'); redraw(h); }
+    }
+  }
+  redraw(p);
+}
+const hasNearby = p => p.perm.nearby === 'granted';
+const discoverable = p => hasNearby(p) && p.inZone && p.visible && !p.paused && p.link && !(p.bg && !p.s.bgSearch);
 const seeksOK = (seeks, o) => seeks === 'Alle' || !o.gender || (seeks === 'Frauen' && o.gender === 'Frau') || (seeks === 'Männer' && o.gender === 'Mann');
 const isEmpty = o => !o.sentence && !o.interests.length && !o.gender;
 function canSee(v, o) {
-  if (v === o || v.zone !== o.zone || !v.inZone || !v.link || (v.bg && !v.s.bgSearch) || !discoverable(o) || v.blocked.has(o.id) || o.blocked.has(v.id)) return false;
+  if (v === o || v.zone !== o.zone || !hasNearby(v) || !v.inZone || !v.link || (v.bg && !v.s.bgSearch) || !discoverable(o) || hides(v, o)) return false;
   const r = ringOf(dist(v, o));
   if (r < 0 || r > REACH[v.s.reach]) return false;
   if (!seeksOK(v.s.seeks, o)) return false;
   if (v.s.hideEmpty && isEmpty(o)) return false;
   return true;
 }
-const linkOK = (a, b) => a.zone === b.zone && a.inZone && b.inZone && a.link && b.link && dist(a, b) < .8 && !(b.bg && !b.s.bgSearch);
+const linkOK = (a, b) => a.zone === b.zone && hasNearby(a) && hasNearby(b) && a.inZone && b.inZone && a.link && b.link && dist(a, b) < .8 && !(b.bg && !b.s.bgSearch);
 const redraw = p => { if (p && p.phone) p.phone.render(); };
 const people = () => [...W.P.values()];
 const bots = () => people().filter(p => p.bot);
@@ -90,6 +123,7 @@ const humans = () => people().filter(p => p.human);
 
 function notify(p, text, kind) {
   if (!p.human) return;
+  if (p.perm.notif !== 'granted') { W.L(`🔕 Benachrichtigung unterdrückt (${p.name}: nicht erlaubt): ${text}`); redraw(p); return; }
   if (kind === 'heart' && !p.s.notifHeart) return;
   if (kind === 'msg' && !p.s.notifMsg) return;
   if (kind === 'new' && !p.s.notifNew) return;
@@ -132,6 +166,8 @@ function sendHeart(from, to) {
 }
 function deliverHeart(from, to) {
   if (!from.inZone || !to.inZone) return;
+  to.seedsOf.set(from.id, from.seed);
+  if (hides(to, from)) { W.st.dropped++; W.L(`🚫 Herz von ${from.name} bei ${to.name} still verworfen (blockiert) – ${from.name} merkt nichts`); return; }
   to.got.add(from.id);
   if (from.got.has(to.id)) { makeMatch(from, to); return; }
   notify(to, `${from.name} hat dir ein Herz geschickt`, 'heart');
@@ -157,6 +193,8 @@ function transmit(from, to, m) {
     if (!from.inZone) return;
     if (!linkOK(from, to)) { m.st = 'failed'; W.st.fails++; W.L(`⚠ Nachricht ${from.name}→${to.name} nicht zugestellt`, 'w'); redraw(from); return; }
     m.st = 'delivered';
+    to.seedsOf.set(from.id, from.seed);
+    if (hides(to, from)) { W.st.dropped++; W.L(`🚫 Nachricht von ${from.name} bei ${to.name} still verworfen (blockiert)`); redraw(from); return; }
     const c2 = chatOf(to, from); if (c2.ended) { redraw(from); return; }
     c2.msgs.push({ mine: false, text: m.text, t: W.vt }); c2.unread++;
     W.L(`✉ ${from.name} → ${to.name}: ${m.text.slice(0, 40)}`);
@@ -202,7 +240,7 @@ function addBot(tpl, style, opts) {
   if (!tpl) return null;
   const st = STYLES[style || 'freundlich'];
   const b = mkPerson(Object.assign({}, tpl, { interests: [...tpl.interests], bot: Object.assign({ style: style || 'freundlich', sent: 0 }, st), x: rnd(.1, .9), y: rnd(.1, .9) }, opts || {}));
-  b.inZone = true; b.visible = true; b.carry = []; W.P.set(b.id, b);
+  b.perm = { nearby: 'granted', loc: 'granted', notif: 'granted' }; b.inZone = true; b.visible = true; b.carry = []; W.P.set(b.id, b);
   W.L(`${b.name} betritt ${zoneOf(b.zone).name} (Bot: ${st.label}${b.courier ? ', Bote' : ''})`);
   if (W.onBots) W.onBots();
   return b;
@@ -310,11 +348,21 @@ function loops() {
         const vis = canSee(v, o);
         if (vis && !v.known.has(o.id) && !v.pend.has(o.id)) {
           v.pend.add(o.id);
-          const d = base[v.s.interval] * (v.s.bt ? 1 : 3) * rnd(.5, 1.4);
+          const d = base[v.s.interval] * (v.s.bt && v.btOn ? 1 : 3) * rnd(.5, 1.4);
           W.after(d, () => { v.pend.delete(o.id); if (v.inZone && canSee(v, o)) { v.known.set(o.id, W.vt); W.L(`${v.name} entdeckt ${o.name} auf dem Radar`); redraw(v); } });
         } else if (!vis && v.known.has(o.id)) {
           v.known.delete(o.id); W.L(`${o.name} ist für ${v.name} nicht mehr sichtbar`); redraw(v);
         }
+      }
+    }
+    for (const v of humans()) {
+      if (!v.inZone) continue;
+      const okRadio = v.wifi && hasNearby(v) && v.link;
+      if (v.known.size > 0 || !okRadio) v.lonely = 0; else if (!v.lonely) v.lonely = W.vt || 1;
+      if (W.cfg.lonely && v.lonely && W.vt - v.lonely >= 30000) {
+        W.L(`📭 Zone ${zoneOf(v.zone).name} für ${v.name} nicht erreichbar: 30 s ohne Gegenstelle → zurück zur Zonenübersicht`, 'w');
+        const z = v.zone; leaveZone(v, 'keine Gegenstelle'); v.lonely = 0;
+        if (v.phone) { v.phone.screen = 'zones'; v.phone.zid = z; v.phone.zNotice = `${zoneOf(z).name} ist gerade nicht erreichbar: 30 Sekunden lang kein anderes Handy gefunden. Versuch es später oder zu den Zeiten der Zone erneut.`; v.phone.built = null; redraw(v); }
       }
     }
     W.after(1000, disc);
@@ -329,7 +377,7 @@ function loops() {
   })();
   /* Kennung wechselt */
   (function rot() {
-    for (const p of people()) if (p.s.rotate && p.inZone) { p.beacon = hex(); p.beaconSince = W.vt; }
+    for (const p of people()) { const nb = beaconNow(p); if (nb !== p.beacon) { p.beacon = nb; p.beaconSince = W.vt; } }
     W.after(20000, rot);
   })();
   /* Fluktuation */
@@ -347,7 +395,7 @@ function loops() {
     if (W.cfg.proactive) {
       for (const h of humans()) {
         if (!discoverable(h)) continue;
-        const c = bots().filter(b => b.zone === h.zone && !b.sent.has(h.id) && !h.blocked.has(b.id) && botCompat(b, h) && ringOf(dist(b, h)) >= 0 && b.bot.heartBack > 0);
+        const c = bots().filter(b => b.zone === h.zone && !b.sent.has(h.id) && !hides(h, b) && botCompat(b, h) && ringOf(dist(b, h)) >= 0 && b.bot.heartBack > 0);
         if (c.length) { sendHeart(pick(c), h); break; }
       }
     }
