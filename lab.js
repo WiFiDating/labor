@@ -54,9 +54,14 @@ function labDraw() {
 <div class="lrow"><label>Grüße von Bots</label><button class="${W.cfg.botGreets ? 'on' : ''}" data-l="bgreet">${W.cfg.botGreets ? 'An' : 'Aus'}</button></div>
 <div class="lrow"><button data-l="skew">+12 h springen (Ablauf 48 h)</button><button data-l="badgreet">Bot: unpassender Gruß</button><button data-l="blocklist">Team: Sperrliste ausliefern</button></div>
 <div id="boards" class="hint"></div>
+<h3>Android &amp; Netz</h3>
+<div class="lrow"><label>Android-Version</label>${seg([[12, '12'], [13, '13+']], W.android, 'android')}</div>
+<div class="lrow"><label>Internet (für Zonenliste &amp; Hilfeseiten)</label><button class="${W.internet ? 'on' : ''}" data-l="net">${W.internet ? 'An' : 'Aus'}</button></div>
+<div class="lrow"><label>Zonenliste zuletzt aktualisiert</label><select id="zage">${[[0, 'heute'], [7, 'vor 7 Tagen'], [45, 'vor 45 Tagen']].map(([v, l]) => `<option value="${v}" ${W.zoneAge === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+<div class="lrow"><button data-l="permreset">Berechtigungen zurücksetzen</button><button data-l="permall">Alle erteilen</button></div>
 <h3>Zweites Handy</h3><div class="lrow"><label>Lea als zweites echtes Handy</label><button class="${LAB.two ? 'on' : ''}" data-l="two">${LAB.two ? 'An' : 'Aus'}</button></div>
 ${LAB.lea ? `<div class="lrow"><label>Abstand Mara–Lea: <b id="dmv">${dist(LAB.mara, LAB.lea).toFixed(2)}</b></label><input type="range" min="0.05" max="1" step="0.05" value="${dist(LAB.mara, LAB.lea).toFixed(2)}" id="dsl"></div><div class="hint">Ring 1 &lt; 0,22 · Ring 2 &lt; 0,45 · Ring 3 &lt; 0,8 · darüber außer Reichweite</div>` : ''}
-<h3>Störungen</h3>${hum.map(h => `<div class="lrow"><label>${h.name}</label><button class="${!h.link ? 'on' : ''}" data-l="link" data-id="${h.id}">Funk weg</button><button class="${h.bg ? 'on' : ''}" data-l="bg" data-id="${h.id}">App im Hintergrund</button></div>`).join('')}
+<h3>Störungen</h3>${hum.map(h => `<div class="lrow"><label>${h.name}</label><button class="${!h.link ? 'on' : ''}" data-l="link" data-id="${h.id}">Funk weg</button><button class="${h.bg ? 'on' : ''}" data-l="bg" data-id="${h.id}">App im Hintergrund</button></div><div class="lrow"><label></label><button class="${!h.wifi ? 'on' : ''}" data-l="wifi" data-id="${h.id}">Wi-Fi aus</button><button class="${!h.btOn ? 'on' : ''}" data-l="bt" data-id="${h.id}">Bluetooth aus</button></div>`).join('')}
 <h3>Bots in der Zone</h3><div id="botList"></div><div class="lrow"><button data-l="addbot">+ Bot kommt</button></div>
 <h3>Kennzahlen</h3><div id="stats"></div>
 <h3>Lauscher-Ansicht</h3><div class="hint">Was jemand mit einem Funkscanner sieht (vor jedem Herz):</div><div id="snoop"></div>
@@ -100,6 +105,12 @@ document.addEventListener('click', e => {
   if (a === 'two') { LAB.two = !LAB.two; reset(); return; }
   if (a === 'link') { const p = W.P.get(id); p.link = !p.link; W.L(`📡 Funk bei ${p.name} ${p.link ? 'wieder da' : 'weg'}`, p.link ? 'g' : 'w'); redraw(p); labDraw(); return; }
   if (a === 'bg') { const p = W.P.get(id); p.bg = !p.bg; if (!p.bg) p.bgNotes = []; W.L(`🔒 ${p.name}: App ${p.bg ? 'im Hintergrund' : 'wieder offen'}`); redraw(p); labDraw(); return; }
+  if (a === 'android') { W.android = +v; W.L(`📱 Android ${v <= 12 ? '12' : '13+'} im Labor`); labDraw(); return; }
+  if (a === 'net') { W.internet = !W.internet; W.L(`🌐 Internet ${W.internet ? 'an' : 'aus'}`); labDraw(); return; }
+  if (a === 'wifi') { const p = W.P.get(id); p.wifi = !p.wifi; p.link = p.wifi; W.L(`📶 ${p.name}: Wi-Fi ${p.wifi ? 'an' : 'aus'}`, p.wifi ? 'g' : 'w'); redraw(p); labDraw(); return; }
+  if (a === 'bt') { const p = W.P.get(id); p.btOn = !p.btOn; W.L(`🔷 ${p.name}: Bluetooth ${p.btOn ? 'an' : 'aus'}`); redraw(p); labDraw(); return; }
+  if (a === 'permreset') { for (const h of humans()) { h.perm = { nearby: 'ask', loc: 'ask', notif: 'ask' }; h.denied = { nearby: 0, loc: 0, notif: 0 }; redraw(h); } W.L('🔐 Berechtigungen zurückgesetzt'); return; }
+  if (a === 'permall') { for (const h of humans()) { h.perm = { nearby: 'granted', loc: 'granted', notif: 'granted' }; redraw(h); } W.L('🔐 Alle Berechtigungen erteilt', 'g'); return; }
   if (a === 'bgreet') { W.cfg.botGreets = !W.cfg.botGreets; labDraw(); return; }
   if (a === 'skew') { W.skew += 12 * HOUR; W.L('⏩ +12 h (Grüße altern)'); for (const h of humans()) redraw(h); tickLab(); return; }
   if (a === 'blocklist') { applyBlocklist(); tickLab(); return; }
@@ -114,6 +125,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'zage') { W.zoneAge = +t.value; W.L(`🗂 Zonenliste: vor ${W.zoneAge} Tagen aktualisiert`); for (const h of humans()) redraw(h); }
   if (t.id === 'clk') { const [d, h] = t.value.split('|'); W.clock = { day: d, h: +h }; W.L(`🕒 Uhrzeit im Labor: ${d} ${h}`); for (const h2 of humans()) redraw(h2); }
   if (t.dataset.l === 'style') { const bt = W.P.get(t.dataset.id); if (bt) { Object.assign(bt.bot, STYLES[t.value], { style: t.value }); W.L(`${bt.name}: Verhalten → ${STYLES[t.value].label}`); } }
 });

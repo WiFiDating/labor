@@ -43,7 +43,7 @@ const GREETS = ['Schönen Abend an alle! Ich sitze am Fenster.', 'Heute Spieleab
 /* ---------- Welt ---------- */
 const W = {
   vt: 0, skew: 0, speed: 1, paused: false, q: [], qid: 0, P: new Map(), phones: [], logs: [],
-  clock: { day: 'Fr', h: 19.5 }, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
+  clock: { day: 'Fr', h: 19.5 }, android: 13, internet: true, zoneAge: 0, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
   st: { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0 },
   cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true },
   after(ms, fn) { const e = { t: W.vt + ms, fn, id: ++W.qid }; W.q.push(e); return e; },
@@ -64,25 +64,26 @@ function mkPerson(o) {
     id: 'p' + (++PID), zone: 'bus', name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '',
     inZone: false, visible: true, paused: false, x: .5, y: .5, bot: null, human: false, phone: null,
     sent: new Set(), got: new Set(), match: new Set(), blocked: new Set(), chats: new Map(), known: new Map(), pend: new Set(),
-    link: true, bg: false, s: DEFAULT_S(), beacon: hex(), beaconSince: 0, bgNotes: [],
+    link: true, wifi: true, btOn: true, perm: { nearby: 'ask', loc: 'ask', notif: 'ask' }, denied: { nearby: 0, loc: 0, notif: 0 }, bg: false, s: DEFAULT_S(), beacon: hex(), beaconSince: 0, bgNotes: [],
   }, o);
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const ringOf = d => d < .22 ? 0 : d < .45 ? 1 : d < .8 ? 2 : -1;
 const REACH = { Kurz: 0, Mittel: 1, Weit: 2 };
-const discoverable = p => p.inZone && p.visible && !p.paused && p.link && !(p.bg && !p.s.bgSearch);
+const hasNearby = p => p.perm.nearby === 'granted';
+const discoverable = p => hasNearby(p) && p.inZone && p.visible && !p.paused && p.link && !(p.bg && !p.s.bgSearch);
 const seeksOK = (seeks, o) => seeks === 'Alle' || !o.gender || (seeks === 'Frauen' && o.gender === 'Frau') || (seeks === 'Männer' && o.gender === 'Mann');
 const isEmpty = o => !o.sentence && !o.interests.length && !o.gender;
 function canSee(v, o) {
-  if (v === o || v.zone !== o.zone || !v.inZone || !v.link || (v.bg && !v.s.bgSearch) || !discoverable(o) || v.blocked.has(o.id) || o.blocked.has(v.id)) return false;
+  if (v === o || v.zone !== o.zone || !hasNearby(v) || !v.inZone || !v.link || (v.bg && !v.s.bgSearch) || !discoverable(o) || v.blocked.has(o.id) || o.blocked.has(v.id)) return false;
   const r = ringOf(dist(v, o));
   if (r < 0 || r > REACH[v.s.reach]) return false;
   if (!seeksOK(v.s.seeks, o)) return false;
   if (v.s.hideEmpty && isEmpty(o)) return false;
   return true;
 }
-const linkOK = (a, b) => a.zone === b.zone && a.inZone && b.inZone && a.link && b.link && dist(a, b) < .8 && !(b.bg && !b.s.bgSearch);
+const linkOK = (a, b) => a.zone === b.zone && hasNearby(a) && hasNearby(b) && a.inZone && b.inZone && a.link && b.link && dist(a, b) < .8 && !(b.bg && !b.s.bgSearch);
 const redraw = p => { if (p && p.phone) p.phone.render(); };
 const people = () => [...W.P.values()];
 const bots = () => people().filter(p => p.bot);
@@ -90,6 +91,7 @@ const humans = () => people().filter(p => p.human);
 
 function notify(p, text, kind) {
   if (!p.human) return;
+  if (p.perm.notif !== 'granted') { W.L(`🔕 Benachrichtigung unterdrückt (${p.name}: nicht erlaubt): ${text}`); redraw(p); return; }
   if (kind === 'heart' && !p.s.notifHeart) return;
   if (kind === 'msg' && !p.s.notifMsg) return;
   if (kind === 'new' && !p.s.notifNew) return;
@@ -202,7 +204,7 @@ function addBot(tpl, style, opts) {
   if (!tpl) return null;
   const st = STYLES[style || 'freundlich'];
   const b = mkPerson(Object.assign({}, tpl, { interests: [...tpl.interests], bot: Object.assign({ style: style || 'freundlich', sent: 0 }, st), x: rnd(.1, .9), y: rnd(.1, .9) }, opts || {}));
-  b.inZone = true; b.visible = true; b.carry = []; W.P.set(b.id, b);
+  b.perm = { nearby: 'granted', loc: 'granted', notif: 'granted' }; b.inZone = true; b.visible = true; b.carry = []; W.P.set(b.id, b);
   W.L(`${b.name} betritt ${zoneOf(b.zone).name} (Bot: ${st.label}${b.courier ? ', Bote' : ''})`);
   if (W.onBots) W.onBots();
   return b;
@@ -310,7 +312,7 @@ function loops() {
         const vis = canSee(v, o);
         if (vis && !v.known.has(o.id) && !v.pend.has(o.id)) {
           v.pend.add(o.id);
-          const d = base[v.s.interval] * (v.s.bt ? 1 : 3) * rnd(.5, 1.4);
+          const d = base[v.s.interval] * (v.s.bt && v.btOn ? 1 : 3) * rnd(.5, 1.4);
           W.after(d, () => { v.pend.delete(o.id); if (v.inZone && canSee(v, o)) { v.known.set(o.id, W.vt); W.L(`${v.name} entdeckt ${o.name} auf dem Radar`); redraw(v); } });
         } else if (!vis && v.known.has(o.id)) {
           v.known.delete(o.id); W.L(`${o.name} ist für ${v.name} nicht mehr sichtbar`); redraw(v);

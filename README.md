@@ -20,6 +20,12 @@ Alles nur im Arbeitsspeicher – kein Funk, kein Server, keine Platte.
 - Team-Sperrliste blendet gemeldete Grüße aus; „+12 h" zeigt den Ablauf nach 48 h
 - Support-Profil: feste Zeile oben in den Chats mit „Offiziell"-Zeichen, Name „Support" für Profile gesperrt, alles per E-Mail-Entwurf
 
+## Berechtigungen & Fehlerfälle
+- Drei Erklärseiten vor den Android-Dialogen (Geräte in der Nähe, Standort, Benachrichtigungen); Dialoge sind ein Nachbau
+- Android 12 vs. 13+ umschaltbar: Auf 12 braucht Wi-Fi Direct den Standort, sonst Fehlerseite
+- „Nicht zulassen": Zone nicht betretbar (Nähe), Zone von Hand gewählt (Standort ab 13), keine Benachrichtigungen; nach zweitem Nein „Systemeinstellungen öffnen"
+- Wi-Fi aus, Bluetooth aus (langsamere Suche), kein Internet für Hilfeseiten, „Zonenliste veraltet" mit Aktualisieren
+
 ## Grenzen
 Getestet wird Ablauf und Regeln, nicht die echte Funkstrecke (Wi-Fi Direct/BLE: Reichweite, Verbindungsaufbau).
 Dafür braucht es später zwei echte Handys.
