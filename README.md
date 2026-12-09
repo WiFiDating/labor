@@ -36,6 +36,9 @@ Alles nur im Arbeitsspeicher – kein Funk, kein Server, keine Platte.
 ## Zone nicht erreichbar (Testregel)
 Findet das Handy 30 s lang keine Gegenstelle, geht es zurück zur Zonenübersicht (im Labor abschaltbar).
 
+## Systemschrift
+Labor-Schalter "Systemschrift" (Normal / 1,3× / 2×) skaliert alle Handy-Texte inkl. Zeilenhöhe, Feldhöhen bleiben fix. So sieht man, wo bei großer Android-Schrift etwas abgeschnitten wird oder umbricht. In der echten App `sp` statt `px` nutzen.
+
 ## Grenzen
 Getestet wird Ablauf und Regeln, nicht die echte Funkstrecke (Wi-Fi Direct/BLE: Reichweite, Verbindungsaufbau).
 Dafür braucht es später zwei echte Handys.

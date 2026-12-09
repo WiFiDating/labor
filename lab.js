@@ -1,7 +1,7 @@
 'use strict';
 /* WiFiDating Labor – Steuerpanel, Start, Zeitschleife */
 
-const LAB = { scn: 'ruhig', two: false, mara: null, lea: null, loopsOn: false };
+const LAB = { scn: 'ruhig', two: false, fs: 1, mara: null, lea: null, loopsOn: false };
 const $ = (s, r) => (r || document).querySelector(s);
 
 function reset() {
@@ -56,6 +56,7 @@ function labDraw() {
 <div class="lrow"><button data-l="skew">+12 h springen (Ablauf 48 h)</button><button data-l="badgreet">Bot: unpassender Gruß</button><button data-l="blocklist">Team: Sperrliste ausliefern</button></div>
 <div id="boards" class="hint"></div>
 <h3>Android &amp; Netz</h3>
+<div class="lrow"><label>Systemschrift (Barrierefreiheit)</label>${seg([[1, 'Normal'], [1.3, 'Groß 1,3×'], [2, 'Max 2×']], LAB.fs, 'fs')}</div>
 <div class="lrow"><label>Android-Version</label>${seg([[12, '12'], [13, '13+']], W.android, 'android')}</div>
 <div class="lrow"><label>Internet (für Zonenliste &amp; Hilfeseiten)</label><button class="${W.internet ? 'on' : ''}" data-l="net">${W.internet ? 'An' : 'Aus'}</button></div>
 <div class="lrow"><label>Zonenliste zuletzt aktualisiert</label><select id="zage">${[[0, 'heute'], [7, 'vor 7 Tagen'], [45, 'vor 45 Tagen']].map(([v, l]) => `<option value="${v}" ${W.zoneAge === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -108,6 +109,7 @@ document.addEventListener('click', e => {
   if (a === 'two') { LAB.two = !LAB.two; reset(); return; }
   if (a === 'link') { const p = W.P.get(id); p.link = !p.link; W.L(`📡 Funk bei ${p.name} ${p.link ? 'wieder da' : 'weg'}`, p.link ? 'g' : 'w'); redraw(p); labDraw(); return; }
   if (a === 'bg') { const p = W.P.get(id); p.bg = !p.bg; if (!p.bg) p.bgNotes = []; W.L(`🔒 ${p.name}: App ${p.bg ? 'im Hintergrund' : 'wieder offen'}`); redraw(p); labDraw(); return; }
+  if (a === 'fs') { LAB.fs = +v; document.documentElement.style.setProperty('--fs', LAB.fs); W.L(`🔠 Systemschrift ${LAB.fs}×`); labDraw(); return; }
   if (a === 'android') { W.android = +v; W.L(`📱 Android ${v <= 12 ? '12' : '13+'} im Labor`); labDraw(); return; }
   if (a === 'net') { W.internet = !W.internet; W.L(`🌐 Internet ${W.internet ? 'an' : 'aus'}`); labDraw(); return; }
   if (a === 'wifi') { const p = W.P.get(id); p.wifi = !p.wifi; p.link = p.wifi; W.L(`📶 ${p.name}: Wi-Fi ${p.wifi ? 'an' : 'aus'}`, p.wifi ? 'g' : 'w'); redraw(p); labDraw(); return; }
