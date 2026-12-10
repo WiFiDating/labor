@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WiFiDating Messdaten</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#11143a;--card:#1b1f4d;--line:#34388a;--line3:#4a4fa8;--txt:#f4f5ff;--soft:#dfe2ff;--sub:#a8aedb;--pink:#ff8fab;--blue:#6fd0ff;--red:#ff8a8a;--grad:linear-gradient(135deg,#ff8fab,#6fd0ff)}
+*{box-sizing:border-box}
+body{margin:0;background:#080a22;color:var(--txt);font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.45}
+main{max-width:980px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:18px;margin:28px 0 10px;color:var(--sub)}h3{font-size:16px;margin:0 0 8px}
+p{color:var(--soft);margin:6px 0}.sub{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.drop{border:2px dashed var(--line3);border-radius:18px;padding:28px;text-align:center;color:var(--soft)}
+.drop.on{background:#232766}
+button,.btn{height:44px;border:0;border-radius:14px;background:var(--grad);color:#11143a;font-weight:700;font-size:15px;padding:0 18px;cursor:pointer;font-family:inherit}
+a{color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--sub);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 10px;border:1px solid var(--line3);border-radius:12px;font-size:13px;color:#c9cdf2;margin-right:6px}
+.warn{border-color:#ffd36e}.bad{color:var(--red)}.ok{color:#8affc1}
+svg{width:100%;height:auto;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:#141847;border-radius:12px;padding:10px 12px}.k b{display:block;font-size:22px}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← Labor</a></p>
+<h1>Messdaten auswerten</h1>
+<p class="sub">Lade die Dateien (<code>messlabor_….jsonl</code>) aus der Mess-App. Alles bleibt in deinem Browser, nichts wird hochgeladen. Mehrere Dateien ergeben einen Vergleich.</p>
+<div class="drop" id="drop"><p>Dateien hierher ziehen oder</p><label class="btn" style="display:inline-flex;align-items:center">Dateien wählen<input type="file" id="f" multiple accept=".jsonl,.json,.txt" hidden></label></div>
+<div id="out"></div>
+</main>
+<script>
+const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const runs = [];
+function parse(name, text) {
+  const ev = []; let bad = 0;
+  for (const l of text.split('\n')) { if (!l.trim()) continue; try { ev.push(JSON.parse(l)); } catch (e) { bad++; } }
+  return { name, ev, bad };
+}
+/* Ein Protokoll kann mehrere Messungen (start..stop) enthalten */
+function splitRuns(p) {
+  const out = []; let cur = null;
+  for (const e of p.ev) {
+    if (e.ev === 'start') { cur = { file: p.name, start: e, ev: [], stop: null }; out.push(cur); }
+    else if (cur) { cur.ev.push(e); if (e.ev === 'stop') { cur.stop = e; cur = null; } }
+  }
+  return out;
+}
+function analyse(r) {
+  const ticks = r.ev.filter(e => e.ev === 'tick'), s = r.start;
+  const t0 = s.t, last = ticks.length ? ticks[ticks.length - 1].t : s.t;
+  const durS = r.stop ? r.stop.dur_s : Math.round((last - t0) / 1000);
+  const intv = s.interval_s || 10;
+  const gaps = ticks.filter(t => t.gap_ms > intv * 1000 * 3);
+  const maxGap = Math.max(0, ...ticks.map(t => t.gap_ms || 0)) / 1000;
+  const b0 = s.batt, b1 = r.stop ? r.stop.batt_end : (ticks.length ? ticks[ticks.length - 1].batt : b0);
+  const hours = durS / 3600;
+  const dropH = hours > 0 && b0 >= 0 && b1 >= 0 ? (b0 - b1) / hours : null;
+  const cnt = ticks.map(t => t.cnt_uah).filter(v => v > 0);
+  const mahH = cnt.length > 1 && hours > 0 ? (cnt[0] - cnt[cnt.length - 1]) / 1000 / hours : null;
+  const cur = ticks.map(t => t.cur_ua).filter(v => v !== -2147483648 && v !== 0);
+  const avgMa = cur.length ? Math.abs(cur.reduce((a, b) => a + b, 0) / cur.length) / 1000 : null;
+  const sign = cur.length ? (cur.reduce((a, b) => a + b, 0) / cur.length > 0 ? '+' : '−') : '?';
+  const charging = ticks.some(t => t.charging);
+  const p2p = r.ev.filter(e => e.ev === 'p2p'), ble = r.ev.filter(e => e.ev === 'ble');
+  const maxPeers = Math.max(0, ...p2p.map(e => e.n)), maxBle = Math.max(0, ...ble.map(e => e.n));
+  const selves = [...new Set(r.ev.filter(e => e.ev === 'p2p_self').map(e => e.name + ' / ' + e.addr))];
+  const addrs = [...new Set(r.ev.filter(e => e.ev === 'p2p_self').map(e => e.addr))];
+  const dozeShare = ticks.length ? ticks.filter(t => t.doze).length / ticks.length : 0;
+  const screenOff = ticks.length ? ticks.filter(t => !t.screen).length / ticks.length : 0;
+  const tcp = r.ev.filter(e => e.ev === 'tcp'), conn = r.ev.filter(e => e.ev === 'p2p_group');
+  const errs = r.ev.filter(e => /_err$/.test(e.ev) || (e.ev === 'p2p_disc' && e.ok === false));
+  const marks = r.ev.filter(e => e.ev === 'mark');
+  const peerAddrs = new Set(); p2p.forEach(e => (e.devs || []).forEach(d => peerAddrs.add(d.addr)));
+  return { r, ticks, durS, intv, gaps, maxGap, b0, b1, dropH, mahH, avgMa, sign, charging, p2p, ble, maxPeers, maxBle, selves, addrs, dozeShare, screenOff, tcp, conn, errs, marks, peerAddrs, t0 };
+}
+const fmtDur = s => s >= 3600 ? (s / 3600).toFixed(1).replace('.', ',') + ' h' : Math.round(s / 60) + ' Min';
+const f1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toString().replace('.', ',');
+
+function chart(a, key, label, color, unit, fmt) {
+  const pts = a.ticks.map(t => [(t.t - a.t0) / 60000, key === 'cur_ua' && t[key] != null ? Math.abs(t[key]) : t[key]]).filter(p => p[1] != null && p[1] >= 0 && p[1] !== -2147483648);
+  if (pts.length < 2) return '';
+  const W = 600, H = 150, L = 44, B = 22;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = 0, x1 = Math.max(...xs) || 1; let y0 = Math.min(...ys), y1 = Math.max(...ys); if (y1 === y0) { y1 += 1; y0 -= 1; }
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - 10), Y = v => 8 + (1 - (v - y0) / (y1 - y0)) * (H - B - 8);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  const mk = a.marks.map(m => { const x = X((m.t - a.t0) / 60000); return `<line x1="${x}" x2="${x}" y1="8" y2="${H - B}" stroke="#ffd36e" stroke-dasharray="3 3"/><text x="${x + 3}" y="18" fill="#ffd36e" font-size="10">${esc(m.label).slice(0, 18)}</text>`; }).join('');
+  return `<div class="sub" style="margin-top:10px">${label}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}"><rect x="${L}" y="8" width="${W - L - 10}" height="${H - B - 8}" fill="none" stroke="#34388a"/>${mk}<path d="${d}" fill="none" stroke="${color}" stroke-width="2"/><text x="4" y="16" fill="#a8aedb" font-size="11">${(fmt || f1)(y1)}${unit}</text><text x="4" y="${H - B}" fill="#a8aedb" font-size="11">${(fmt || f1)(y0)}${unit}</text><text x="${L}" y="${H - 5}" fill="#a8aedb" font-size="11">0</text><text x="${W - 50}" y="${H - 5}" fill="#a8aedb" font-size="11">${Math.round(x1)} Min</text></svg>`;
+}
+
+function card(a) {
+  const s = a.r.start, k = (l, v) => `<div class="k"><span class="sub">${l}</span><b>${v}</b></div>`;
+  const notes = [];
+  if (a.charging) notes.push('<span class="bad">Während der Messung am Ladekabel: Akkuwerte nicht aussagekräftig.</span>');
+  if (a.maxGap > a.intv * 3) notes.push(`Android hat die App zeitweise angehalten: längste Lücke ${Math.round(a.maxGap)} s bei Takt ${a.intv} s (${a.gaps.length} Lücken).`);
+  else if (a.ticks.length > 5) notes.push('<span class="ok">Keine nennenswerten Lücken: Dienst lief durch.</span>');
+  if (a.dozeShare > 0) notes.push(`Doze aktiv in ${Math.round(a.dozeShare * 100)} % der Takte.`);
+  if (a.addrs.length > 1) notes.push(`Eigene Wi-Fi-Direct-Adresse hat sich geändert (${a.addrs.length} verschiedene): Kennung rotiert.`);
+  else if (a.addrs.length === 1) notes.push('Eigene Wi-Fi-Direct-Adresse blieb gleich (keine Rotation beobachtet).');
+  if (a.sign === '+' && a.avgMa) notes.push('Stromwert hat positives Vorzeichen: bei diesem Hersteller evtl. umgekehrt gemeldet. Betrag zählt.');
+  a.errs.slice(0, 4).forEach(e => notes.push(`<span class="bad">Fehler (${esc(e.ev)}): ${esc(e.msg || 'Code ' + e.code)}</span>`));
+  const tcp = a.tcp.length ? `<h3 style="margin-top:14px">Verbindungstest</h3><table><tr><th>Verbindungszeit</th><th class="n">Ping ø</th><th class="n">Ping max</th><th class="n">Durchsatz</th></tr>${a.tcp.map((t, i) => `<tr><td>${a.conn[i] && a.conn[i].connect_ms >= 0 ? (a.conn[i].connect_ms / 1000).toFixed(1).replace('.', ',') + ' s' : '–'}</td><td class="n">${Math.round(t.rtt_avg_ms)} ms</td><td class="n">${Math.round(t.rtt_max_ms)} ms</td><td class="n">${Math.round(t.kb_s)} KB/s</td></tr>`).join('')}</table>` : '';
+  return `<div class="card"><h3>${esc(s.label)} <span class="tag">${esc(s.model)}</span><span class="tag">Android ${esc(s.release)}</span></h3>
+<div class="sub">${new Date(s.t).toLocaleString('de-DE')} · Wi-Fi Direct ${s.p2p ? 'an' : 'aus'} · BLE ${s.ble ? 'an (' + esc(s.bleMode) + ')' : 'aus'}${s.wakelock ? ' · Wakelock' : ''} · Takt ${a.intv} s</div>
+<div class="grid" style="margin-top:12px">${k('Dauer', fmtDur(a.durS))}${k('Akku', a.b0 + ' → ' + a.b1 + ' %')}${k('Verbrauch', f1(a.dropH) + ' %/h')}${k('Ø Strom', a.avgMa == null ? '–' : Math.round(a.avgMa) + ' mA')}${k('Max. Peers', a.maxPeers + ' / BLE ' + a.maxBle)}${k('Längste Lücke', Math.round(a.maxGap) + ' s')}</div>
+${notes.length ? '<ul style="margin:12px 0 0;padding-left:20px;color:var(--soft)">' + notes.map(n => `<li>${n}</li>`).join('') + '</ul>' : ''}
+${chart(a, 'batt', 'Akku (%)', '#6fd0ff', ' %', v => Math.round(v))}${chart(a, 'cur_ua', 'Strom (µA)', '#ff8fab', '', v => Math.round(v / 1000) + ' mA')}
+${a.p2p.length > 1 ? chart({ ticks: a.p2p.map(e => ({ t: e.t, n: e.n })), marks: a.marks, t0: a.t0 }, 'n', 'Wi-Fi-Direct-Peers', '#8affc1', '') : ''}
+${tcp}${a.marks.length ? `<h3 style="margin-top:14px">Marker</h3><p class="sub">${a.marks.map(m => Math.round((m.t - a.t0) / 60000) + ' Min: ' + esc(m.label)).join(' · ')}</p>` : ''}</div>`;
+}
+function compare(as) {
+  if (as.length < 2) return '';
+  const base = as.reduce((m, a) => a.dropH != null && (m == null || a.dropH < m.dropH) ? a : m, null);
+  return `<h2>Vergleich</h2><div class="card"><table><tr><th>Test</th><th>Gerät</th><th>Einstellung</th><th class="n">Dauer</th><th class="n">%/h</th><th class="n">mA ø</th><th class="n">Mehr als sparsamster</th><th class="n">Längste Lücke</th></tr>${as.map(a => { const s = a.r.start; return `<tr><td>${esc(s.label)}</td><td>${esc(s.model)}</td><td>${s.p2p ? 'P2P ' : ''}${s.ble ? 'BLE(' + s.bleMode + ') ' : ''}${s.wakelock ? 'WL ' : ''}${!s.p2p && !s.ble ? 'nur Dienst' : ''}</td><td class="n">${fmtDur(a.durS)}</td><td class="n">${f1(a.dropH)}</td><td class="n">${a.avgMa == null ? '–' : Math.round(a.avgMa)}</td><td class="n">${base && a.dropH != null && a !== base ? '+' + f1(a.dropH - base.dropH) + ' %/h' : '–'}</td><td class="n">${Math.round(a.maxGap)} s</td></tr>`; }).join('')}</table><p class="sub">Vergleichbar sind nur Läufe auf demselben Gerät mit ähnlicher Dauer und ohne Ladekabel. Der Akkustand in Prozent ist grob, bei kurzen Läufen besser den Strom ansehen.</p></div>`;
+}
+function render() {
+  const as = runs.map(analyse);
+  $('#out').innerHTML = as.length ? compare(as) + '<h2>Messungen</h2>' + as.map(card).join('') + '<button id="clr">Alle entfernen</button>' : '';
+  const c = $('#clr'); if (c) c.onclick = () => { runs.length = 0; render(); };
+}
+async function load(files) {
+  for (const f of files) {
+    const p = parse(f.name, await f.text()), rs = splitRuns(p);
+    if (!rs.length) { alert(f.name + ': keine Messung (start-Eintrag) gefunden.'); continue; }
+    runs.push(...rs);
+  }
+  render();
+}
+$('#f').onchange = e => load(e.target.files);
+const d = $('#drop');
+d.ondragover = e => { e.preventDefault(); d.classList.add('on'); };
+d.ondragleave = () => d.classList.remove('on');
+d.ondrop = e => { e.preventDefault(); d.classList.remove('on'); load(e.dataTransfer.files); };
+</script>
+</body>
+</html>
