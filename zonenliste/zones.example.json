@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "version": 1,
+  "updated": "2026-12-10",
+  "maxAgeDays": 30,
+  "blocklistVersion": 0,
+  "cities": [
+    {
+      "id": "gandia",
+      "name": "Gandia",
+      "country": "ES",
+      "zones": [
+        {
+          "id": "gandia-bus",
+          "name": "Café am Busbahnhof",
+          "kind": "Café",
+          "lat": 38.9680,
+          "lon": -0.1850,
+          "radiusM": 60,
+          "windows": [{ "day": "Fr", "from": "19:00", "to": "22:00" }],
+          "neighbours": ["gandia-markt"],
+          "maxPeople": 12,
+          "note": "BEISPIELWERT: Koordinaten und Name vor Veröffentlichung prüfen",
+          "i18n": { "es": { "name": "Cafetería de la estación de autobuses" }, "en": { "name": "Café at the bus station" } }
+        },
+        {
+          "id": "gandia-markt",
+          "name": "Marktplatz",
+          "kind": "Platz",
+          "lat": 38.9690,
+          "lon": -0.1800,
+          "radiusM": 100,
+          "windows": [{ "day": "Sa", "from": "10:00", "to": "13:00" }],
+          "neighbours": ["gandia-bus", "gandia-park"],
+          "maxPeople": 12,
+          "note": "BEISPIELWERT: Koordinaten vor Veröffentlichung prüfen",
+          "i18n": { "es": { "name": "Plaza del mercado" }, "en": { "name": "Market square" } }
+        },
+        {
+          "id": "gandia-park",
+          "name": "Beniopa Park",
+          "kind": "Park",
+          "lat": 38.9640,
+          "lon": -0.1760,
+          "radiusM": 150,
+          "windows": [{ "day": "So", "from": "11:00", "to": "14:00" }],
+          "neighbours": ["gandia-markt"],
+          "maxPeople": 12,
+          "note": "BEISPIELWERT: Koordinaten vor Veröffentlichung prüfen",
+          "i18n": { "es": { "name": "Parque de Beniopa" }, "en": { "name": "Beniopa Park" } }
+        }
+      ]
+    }
+  ]
+}
