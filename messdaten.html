@@ -36,7 +36,7 @@ svg{width:100%;height:auto;display:block}
 </main>
 <script>
 const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const runs = [];
+const runs = []; let showShort = false; const MIN_S = 120;
 function parse(name, text) {
   const ev = []; let bad = 0;
   for (const l of text.split('\n')) { if (!l.trim()) continue; try { ev.push(JSON.parse(l)); } catch (e) { bad++; } }
@@ -77,7 +77,8 @@ function analyse(r) {
   const errs = r.ev.filter(e => /_err$/.test(e.ev) || (e.ev === 'p2p_disc' && e.ok === false));
   const marks = r.ev.filter(e => e.ev === 'mark');
   const peerAddrs = new Set(); p2p.forEach(e => (e.devs || []).forEach(d => peerAddrs.add(d.addr)));
-  return { r, ticks, durS, intv, gaps, maxGap, b0, b1, dropH, mahH, avgMa, sign, charging, p2p, ble, maxPeers, maxBle, selves, addrs, dozeShare, screenOff, tcp, conn, errs, marks, peerAddrs, t0 };
+  const aborted = !r.stop; const lastT = ticks.length ? ticks[ticks.length - 1].t : s.t;
+  return { aborted, lastT, r, ticks, durS, intv, gaps, maxGap, b0, b1, dropH, mahH, avgMa, sign, charging, p2p, ble, maxPeers, maxBle, selves, addrs, dozeShare, screenOff, tcp, conn, errs, marks, peerAddrs, t0 };
 }
 const fmtDur = s => s >= 3600 ? (s / 3600).toFixed(1).replace('.', ',') + ' h' : Math.round(s / 60) + ' Min';
 const f1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toString().replace('.', ',');
@@ -97,6 +98,7 @@ function chart(a, key, label, color, unit, fmt) {
 function card(a) {
   const s = a.r.start, k = (l, v) => `<div class="k"><span class="sub">${l}</span><b>${v}</b></div>`;
   const notes = [];
+  if (a.aborted) notes.push(`<span class="bad">Kein Stopp-Eintrag: Der Dienst wurde beendet, ohne dass du gestoppt hast (App weggewischt, Neustart oder Android hat ihn beendet). Letzter Takt um ${new Date(a.lastT).toLocaleTimeString('de-DE')}, nach ${fmtDur(a.durS)}.</span>`);
   if (a.charging) notes.push('<span class="bad">Während der Messung am Ladekabel: Akkuwerte nicht aussagekräftig.</span>');
   if (a.maxGap > a.intv * 3) notes.push(`Android hat die App zeitweise angehalten: längste Lücke ${Math.round(a.maxGap)} s bei Takt ${a.intv} s (${a.gaps.length} Lücken).`);
   else if (a.ticks.length > 5) notes.push('<span class="ok">Keine nennenswerten Lücken: Dienst lief durch.</span>');
@@ -106,7 +108,7 @@ function card(a) {
   if (a.sign === '+' && a.avgMa) notes.push('Stromwert hat positives Vorzeichen: bei diesem Hersteller evtl. umgekehrt gemeldet. Betrag zählt.');
   a.errs.slice(0, 4).forEach(e => notes.push(`<span class="bad">Fehler (${esc(e.ev)}): ${esc(e.msg || 'Code ' + e.code)}</span>`));
   const tcp = a.tcp.length ? `<h3 style="margin-top:14px">Verbindungstest</h3><table><tr><th>Verbindungszeit</th><th class="n">Ping ø</th><th class="n">Ping max</th><th class="n">Durchsatz</th></tr>${a.tcp.map((t, i) => `<tr><td>${a.conn[i] && a.conn[i].connect_ms >= 0 ? (a.conn[i].connect_ms / 1000).toFixed(1).replace('.', ',') + ' s' : '–'}</td><td class="n">${Math.round(t.rtt_avg_ms)} ms</td><td class="n">${Math.round(t.rtt_max_ms)} ms</td><td class="n">${Math.round(t.kb_s)} KB/s</td></tr>`).join('')}</table>` : '';
-  return `<div class="card"><h3>${esc(s.label)} <span class="tag">${esc(s.model)}</span><span class="tag">Android ${esc(s.release)}</span></h3>
+  return `<div class="card"><h3>${esc(s.label)} ${a.aborted ? '<span class="tag" style="border-color:#ff8a8a;color:#ff8a8a">abgebrochen</span>' : ''}<span class="tag">${esc(s.model)}</span><span class="tag">Android ${esc(s.release)}</span></h3>
 <div class="sub">${new Date(s.t).toLocaleString('de-DE')} · Wi-Fi Direct ${s.p2p ? 'an' : 'aus'} · BLE ${s.ble ? 'an (' + esc(s.bleMode) + ')' : 'aus'}${s.wakelock ? ' · Wakelock' : ''} · Takt ${a.intv} s</div>
 <div class="grid" style="margin-top:12px">${k('Dauer', fmtDur(a.durS))}${k('Akku', a.b0 + ' → ' + a.b1 + ' %')}${k('Verbrauch', f1(a.dropH) + ' %/h')}${k('Ø Strom', a.avgMa == null ? '–' : Math.round(a.avgMa) + ' mA')}${k('Max. Peers', a.maxPeers + ' / BLE ' + a.maxBle)}${k('Längste Lücke', Math.round(a.maxGap) + ' s')}</div>
 ${notes.length ? '<ul style="margin:12px 0 0;padding-left:20px;color:var(--soft)">' + notes.map(n => `<li>${n}</li>`).join('') + '</ul>' : ''}
@@ -117,12 +119,14 @@ ${tcp}${a.marks.length ? `<h3 style="margin-top:14px">Marker</h3><p class="sub">
 function compare(as) {
   if (as.length < 2) return '';
   const base = as.reduce((m, a) => a.dropH != null && (m == null || a.dropH < m.dropH) ? a : m, null);
-  return `<h2>Vergleich</h2><div class="card"><table><tr><th>Test</th><th>Gerät</th><th>Einstellung</th><th class="n">Dauer</th><th class="n">%/h</th><th class="n">mA ø</th><th class="n">Mehr als sparsamster</th><th class="n">Längste Lücke</th></tr>${as.map(a => { const s = a.r.start; return `<tr><td>${esc(s.label)}</td><td>${esc(s.model)}</td><td>${s.p2p ? 'P2P ' : ''}${s.ble ? 'BLE(' + s.bleMode + ') ' : ''}${s.wakelock ? 'WL ' : ''}${!s.p2p && !s.ble ? 'nur Dienst' : ''}</td><td class="n">${fmtDur(a.durS)}</td><td class="n">${f1(a.dropH)}</td><td class="n">${a.avgMa == null ? '–' : Math.round(a.avgMa)}</td><td class="n">${base && a.dropH != null && a !== base ? '+' + f1(a.dropH - base.dropH) + ' %/h' : '–'}</td><td class="n">${Math.round(a.maxGap)} s</td></tr>`; }).join('')}</table><p class="sub">Vergleichbar sind nur Läufe auf demselben Gerät mit ähnlicher Dauer und ohne Ladekabel. Der Akkustand in Prozent ist grob, bei kurzen Läufen besser den Strom ansehen.</p></div>`;
+  return `<h2>Vergleich</h2><div class="card"><table><tr><th>Test</th><th>Gerät</th><th>Einstellung</th><th class="n">Dauer</th><th class="n">%/h</th><th class="n">mA ø</th><th class="n">Mehr als sparsamster</th><th class="n">Längste Lücke</th><th>Ende</th></tr>${as.map(a => { const s = a.r.start; return `<tr><td>${esc(s.label)}</td><td>${esc(s.model)}</td><td>${s.p2p ? 'P2P ' : ''}${s.ble ? 'BLE(' + s.bleMode + ') ' : ''}${s.wakelock ? 'WL ' : ''}${!s.p2p && !s.ble ? 'nur Dienst' : ''}</td><td class="n">${fmtDur(a.durS)}</td><td class="n">${f1(a.dropH)}</td><td class="n">${a.avgMa == null ? '–' : Math.round(a.avgMa)}</td><td class="n">${base && a.dropH != null && a !== base ? '+' + f1(a.dropH - base.dropH) + ' %/h' : '–'}</td><td class="n">${Math.round(a.maxGap)} s</td><td>${a.aborted ? '<span class="bad">abgebrochen</span>' : 'gestoppt'}</td></tr>`; }).join('')}</table><p class="sub">Vergleichbar sind nur Läufe auf demselben Gerät mit ähnlicher Dauer und ohne Ladekabel. Der Akkustand in Prozent ist grob, bei kurzen Läufen besser den Strom ansehen.</p></div>`;
 }
 function render() {
-  const as = runs.map(analyse);
-  $('#out').innerHTML = as.length ? compare(as) + '<h2>Messungen</h2>' + as.map(card).join('') + '<button id="clr">Alle entfernen</button>' : '';
+  const all = runs.map(analyse), as = showShort ? all : all.filter(a => a.durS >= MIN_S), hidden = all.length - as.length;
+  const bar = all.length ? `<p class="sub">${hidden ? `${hidden} Lauf${hidden > 1 ? 'läufe' : ''} unter 2 Minuten ausgeblendet (Probeläufe). ` : ''}<label><input type="checkbox" id="short" ${showShort ? 'checked' : ''}> kurze Läufe anzeigen</label></p>` : '';
+  $('#out').innerHTML = all.length ? bar + (as.length ? compare(as) + '<h2>Messungen</h2>' + as.map(card).join('') : '<p>Alle geladenen Läufe sind kürzer als 2 Minuten.</p>') + '<button id="clr">Alle entfernen</button>' : '';
   const c = $('#clr'); if (c) c.onclick = () => { runs.length = 0; render(); };
+  const sh = $('#short'); if (sh) sh.onchange = () => { showShort = sh.checked; render(); };
 }
 async function load(files) {
   for (const f of files) {
