@@ -71,6 +71,7 @@ function analyse(r) {
   const maxPeers = Math.max(0, ...p2p.map(e => e.n)), maxBle = Math.max(0, ...ble.map(e => e.n));
   const selves = [...new Set(r.ev.filter(e => e.ev === 'p2p_self').map(e => e.name + ' / ' + e.addr))];
   const addrs = [...new Set(r.ev.filter(e => e.ev === 'p2p_self').map(e => e.addr))];
+  const selfMasked = r.ev.some(e => e.ev === 'p2p_self' && e.masked);
   const dozeShare = ticks.length ? ticks.filter(t => t.doze).length / ticks.length : 0;
   const screenOff = ticks.length ? ticks.filter(t => !t.screen).length / ticks.length : 0;
   const tcp = r.ev.filter(e => e.ev === 'tcp'), conn = r.ev.filter(e => e.ev === 'p2p_group');
@@ -90,7 +91,7 @@ function analyse(r) {
   const net = r.ev.filter(e => e.ev === 'net' || e.ev === 'net_lost');
   const psaveShare = ticks.length ? ticks.filter(t => t.psave).length / ticks.length : 0;
   const bleErr = r.ev.filter(e => e.ev === 'ble_err');
-  return { peak, peerCat, peerTotal: peerSeen.size, maOn, maOff, screenOffMin, wifiRssi, net, psaveShare, bleErr, aborted, lastT, r, ticks, durS, intv, gaps, maxGap, b0, b1, dropH, mahH, avgMa, sign, charging, p2p, ble, maxPeers, maxBle, selves, addrs, dozeShare, screenOff, tcp, conn, errs, marks, peerAddrs, t0 };
+  return { peak, peerCat, peerTotal: peerSeen.size, maOn, maOff, screenOffMin, wifiRssi, net, psaveShare, bleErr, aborted, lastT, r, ticks, durS, intv, gaps, maxGap, b0, b1, dropH, mahH, avgMa, sign, charging, p2p, ble, maxPeers, maxBle, selves, addrs, selfMasked, dozeShare, screenOff, tcp, conn, errs, marks, peerAddrs, t0 };
 }
 const fmtDur = s => s >= 3600 ? (s / 3600).toFixed(1).replace('.', ',') + ' h' : Math.round(s / 60) + ' Min';
 const f1 = v => v == null ? '–' : (Math.round(v * 10) / 10).toString().replace('.', ',');
@@ -118,7 +119,7 @@ function card(a) {
   if (a.bleErr.length) notes.push(`<span class="bad">Bluetooth-Suche lief nicht: ${esc(a.bleErr[0].msg)}.</span>`);
   if (s.wakelock) notes.push('Wakelock war an: das ist ein Vergleichslauf. Die Lücken-Auswertung zeigt dann nicht, ob Android die App bremst.');
   if (a.dozeShare > 0) notes.push(`Doze aktiv in ${Math.round(a.dozeShare * 100)} % der Takte.`);
-  if (a.addrs.length === 1 && a.addrs[0] === '02:00:00:00:00:00') notes.push('Android blendet die eigene Wi-Fi-Direct-Adresse aus (02:00:00:00:00:00). Ob sie wechselt, lässt sich auf diesem Handy nicht prüfen. Dazu braucht es ein zweites Handy, das dieses in seiner Peer-Liste sieht.');
+  if (a.addrs.length === 1 && (a.addrs[0] === '02:00:00:00:00:00' || a.selfMasked)) notes.push('Android blendet die eigene Wi-Fi-Direct-Adresse aus (02:00:00:00:00:00). Ob sie wechselt, lässt sich auf diesem Handy nicht prüfen. Dazu braucht es ein zweites Handy, das dieses in seiner Peer-Liste sieht.');
   else if (a.addrs.length > 1) notes.push(`Eigene Wi-Fi-Direct-Adresse hat sich geändert (${a.addrs.length} verschiedene): Kennung rotiert.`);
   else if (a.addrs.length === 1) notes.push('Eigene Wi-Fi-Direct-Adresse blieb gleich (keine Rotation beobachtet).');
   if (a.sign === '+' && a.avgMa) notes.push('Stromwert hat positives Vorzeichen: bei diesem Hersteller evtl. umgekehrt gemeldet. Betrag zählt.');
