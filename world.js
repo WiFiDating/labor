@@ -43,9 +43,9 @@ const GREETS = ['Schönen Abend an alle! Ich sitze am Fenster.', 'Heute Spieleab
 /* ---------- Welt ---------- */
 const W = {
   vt: 0, skew: 0, speed: 1, paused: false, q: [], qid: 0, P: new Map(), phones: [], logs: [],
-  clock: { day: 'Fr', h: 19.5 }, holds: [], android: 13, internet: true, zoneAge: 0, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0,
-  st: { hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 },
-  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true },
+  clock: { day: 'Fr', h: 19.5 }, holds: [], android: 13, internet: true, zoneAge: 0, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0, holder: {}, threadAt: {}, wait: { bus: [], markt: [], park: [] },
+  st: { handovers: 0, hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 },
+  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true, holdLost: 120000, holdMax: 3, offerMs: 120000, threadWait: 30000 },
   after(ms, fn) { const e = { t: W.vt + ms, fn, id: ++W.qid }; W.q.push(e); return e; },
   step(dt) {
     if (W.paused) return;
@@ -65,14 +65,15 @@ const epochOf = vt => Math.floor(vt / EPOCH);
 const eph = (seed, ep) => hsh(seed + ':' + ep);
 const beaconNow = p => p.s.rotate ? eph(p.seed, epochOf(W.vt)) : eph(p.seed, 0);
 const printOf = o => `${o.av}|${(o.name || '').trim().toLowerCase()}|${o.age}`;
-const DEFAULT_S = () => ({ trusted: true, reach: 'Mittel', onlyAfterHeart: true, seeks: 'Alle', hideEmpty: false, rotate: true, bt: true, bgSearch: false, interval: 'Normal', notifNew: true, notifHeart: true, notifMsg: true, autoDel: false, wifiOnly: true, lock: true, shots: false });
+const DEFAULT_S = () => ({ trusted: true, reach: 'Mittel', onlyAfterHeart: true, seeks: 'Alle', hideEmpty: false, rotate: true, bt: true, bgSearch: false, interval: 'Normal', notifNew: true, notifHeart: true, notifMsg: true, autoDel: false, wifiOnly: true, lock: true, shots: false, noHold: false });
 function mkPerson(o) {
   const pp = Object.assign({
     id: 'p' + (++PID), zone: 'bus', name: '', av: 0, age: '25–34', gender: '', seeks: 'Alle', intent: 'Kennenlernen', interests: [], sentence: '',
     inZone: false, visible: true, paused: false, x: .5, y: .5, bot: null, human: false, phone: null,
-    sent: new Set(), got: new Set(), match: new Set(), blockList: [], seedsOf: new Map(), seed: hex() + hex(), chats: new Map(), known: new Map(), pend: new Set(),
+    sent: new Set(), got: new Set(), match: new Set(), blockList: [], keys: new Map(), seed: hex() + hex(), since: 0, tid: hex(), chats: new Map(), known: new Map(), pend: new Set(),
     link: true, wifi: true, btOn: true, perm: { nearby: 'ask', loc: 'ask', notif: 'ask' }, denied: { nearby: 0, loc: 0, notif: 0 }, bg: false, s: DEFAULT_S(), beacon: '', beaconSince: 0, bgNotes: [], lonely: 0,
   }, o);
+  if (!('batt' in o)) pp.batt = o.human ? 80 : Math.round(rnd(25, 100));
   pp.beacon = beaconNow(pp);
   return pp;
 }
@@ -80,24 +81,44 @@ function mkPerson(o) {
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const ringOf = d => d < .22 ? 0 : d < .45 ? 1 : d < .8 ? 2 : -1;
 const REACH = { Kurz: 0, Mittel: 1, Weit: 2 };
+/* A7: Schlüssel pro Kontakt. Der Seed bleibt geheim und geht nie an andere. Wer Kontakt hatte (Herz/Chat), teilt mit der anderen Person einen
+   eigenen Schlüssel. Daraus entsteht ein Erkennungs-Zeichen pro Richtung und Zeitscheibe. Blockieren widerruft nur diesen einen Schlüssel. */
+function ensureKey(a, b) {
+  if (a.keys.has(b.id)) return;
+  const k = hex() + hex(); a.keys.set(b.id, k); b.keys.set(a.id, k);
+}
+const tagOf = (o, v, ep) => o.keys.has(v.id) ? eph(o.keys.get(v.id) + ':' + o.id, ep) : null;
 function hides(v, o) {
   const ep = epochOf(W.vt);
-  return v.blockList.some(b => b.kind === 'stark' ? [eph(b.seed, ep), eph(b.seed, ep - 1), eph(b.seed, 0)].includes(o.beacon) : b.print === printOf(o));
+  return v.blockList.some(b => {
+    if (b.kind !== 'stark') return b.print === printOf(o);
+    const t = tagOf(o, v, ep), t1 = tagOf(o, v, ep - 1), t0 = tagOf(o, v, 0);
+    if (!t) return false;
+    return [eph(b.key + ':' + b.sender, ep), eph(b.key + ':' + b.sender, ep - 1), eph(b.key + ':' + b.sender, 0)].some(x => x === t || x === t1 || x === t0);
+  });
 }
 function blockPerson(p, o) {
-  const seed = p.seedsOf.get(o.id);
-  const e = seed ? { kind: 'stark', seed, name: o.name, av: o.av } : { kind: 'grob', print: printOf(o), name: o.name, av: o.av };
+  const key = p.keys.get(o.id);
+  const e = key ? { kind: 'stark', key, sender: o.id, name: o.name, av: o.av } : { kind: 'grob', print: printOf(o), name: o.name, av: o.av };
   p.blockList.push(e); p.known.delete(o.id);
-  W.L(`🚫 ${p.name} blockiert ${o.name} (${e.kind === 'stark' ? 'stark: Blockier-Kennung aus Herz/Chat' : 'grob: nur Avatar, Name, Altersgruppe'})`, 'w');
+  if (key) {
+    p.keys.delete(o.id); /* p sendet o kein Erkennungs-Zeichen mehr; o kann p nicht mehr erkennen. p erkennt o weiter am gemerkten Schlüssel. */
+    W.L(`🔑 ${p.name} widerruft den Kontaktschlüssel zu ${o.name}: ${o.name} erkennt ${p.name} nicht mehr. Die ${p.keys.size} anderen Kontakte von ${p.name} bleiben unberührt.`, 'w');
+    W.L(`ℹ Zum Vergleich: mit einem gemeinsamen Seed für alle (alter Weg) könnte ${o.name} ${p.name} weiter erkennen.`);
+  }
+  W.L(`🚫 ${p.name} blockiert ${o.name} (${e.kind === 'stark' ? 'stark: Kontaktschlüssel aus Herz/Chat' : 'grob: nur Avatar, Name, Altersgruppe'})`, 'w');
   return e.kind;
 }
 function renewIdentity(p, withLook) {
-  const oldSeed = p.seed, oldPrint = printOf(p);
+  const oldPrint = printOf(p);
+  const hadKeys = p.keys.size;
   p.seed = hex() + hex(); p.beacon = beaconNow(p); p.beaconSince = W.vt;
+  for (const [oid] of p.keys) { const o = W.P.get(oid); if (o) o.keys.delete(p.id); }
+  p.keys.clear();
   if (withLook) p.av = (p.av + 3) % 8;
-  W.L(`🔁 ${p.name} erneuert die Kennung${withLook ? ' und den Avatar' : ''}`);
+  W.L(`🔁 ${p.name} erneuert die Kennung${withLook ? ' und den Avatar' : ''}${hadKeys ? ` (alle ${hadKeys} Kontaktschlüssel werden verworfen: bisherige Kontakte erkennen ${p.name} nicht mehr)` : ''}`);
   for (const h of people()) for (const b of h.blockList) {
-    if ((b.kind === 'stark' && b.seed === oldSeed) || (b.kind === 'grob' && b.print === oldPrint)) {
+    if ((b.kind === 'stark' && b.sender === p.id) || (b.kind === 'grob' && b.print === oldPrint)) {
       if (!hides(h, p)) { W.st.evaded++; W.L(`⚠ Blockierung von ${h.name} gegen ${p.name} umgangen (${b.kind})`, 'w'); redraw(h); }
     }
   }
@@ -133,33 +154,94 @@ function notify(p, text, kind) {
 }
 
 
-/* ---------- Zonenplaetze: max. Personen, 5 Min Sperre nach Weggang ---------- */
-const SEAT_HOLD = 5 * 60000, GPS_EVERY = 15 * 60000;
+/* ---------- Zonenplaetze (Q8): gestaffelte Regel, Warteliste mit Angebot; Fadenhalter (Q7) ---------- */
+const GPS_EVERY = 15 * 60000;
+const ZIDS = () => Object.keys(W.wait);
+const waitOf = z => W.wait[z] || (W.wait[z] = []);
 const zoneCount = zone => people().filter(p => p.inZone && p.visible && p.zone === zone).length;
+const liveHolds = zone => W.holds.filter(h => h.zone === zone && h.until > W.vt);
 function seatInfo(zone, pid) {
-  W.holds = W.holds.filter(h => h.until > W.vt);
-  const hs = W.holds.filter(h => h.zone === zone), others = hs.filter(h => h.owner !== pid);
+  const hs = liveHolds(zone), others = hs.filter(h => h.owner !== pid);
   const n = zoneCount(zone), max = W.cfg.zoneMax, free = max - n - others.length;
-  const next = others.length ? Math.min(...others.map(h => h.until)) : null;
-  const own = hs.some(h => h.owner === pid);
-  return { n, occ: n + others.length, max, ok: free > 0, own, wait: next == null ? null : Math.max(0, next - W.vt) };
+  const next = others.filter(h => !h.offer).length ? Math.min(...others.filter(h => !h.offer).map(h => h.until)) : null;
+  const mine = hs.find(h => h.owner === pid);
+  const wl = waitOf(zone), pos = wl.findIndex(w => w.pid === pid);
+  const queuedFirst = wl.filter(w => w.pid !== pid && !hs.some(h => h.offer && h.owner === w.pid)).length;
+  const ok = free > 0 && (!!mine || queuedFirst === 0);
+  return { n, occ: n + others.length, max, ok, own: !!mine, offer: mine && mine.offer ? mine.until - W.vt : null, wait: next == null ? null : Math.max(0, next - W.vt), pos: pos < 0 ? 0 : pos + 1, waiting: wl.length };
 }
-const seatsFree = zone => { const i = seatInfo(zone, -1); return i.max - i.n - W.holds.filter(h => h.zone === zone).length; };
+const seatsFree = zone => W.cfg.zoneMax - zoneCount(zone) - liveHolds(zone).length;
+const battStufe = p => p.batt > 50 ? 'hoch' : p.batt >= 30 ? 'mittel' : 'niedrig';
+const reachable = p => p.link && !(p.bg && !p.s.bgSearch);
+const canHold = p => p.inZone && p.visible && !p.s.noHold && !p.skipHold && battStufe(p) !== 'niedrig' && reachable(p);
+const inZoneMin = p => Math.max(0, Math.floor((W.vt - p.since) / 60000));
+function electHolder(zone, why) {
+  const c = people().filter(p => p.zone === zone && canHold(p)).sort((a, b) => a.since - b.since || (a.tid < b.tid ? -1 : 1));
+  const old = W.holder[zone] || null, nw = c.length ? c[0].id : null;
+  if (old === nw) return;
+  W.holder[zone] = nw;
+  if (nw) {
+    const h = W.P.get(nw);
+    W.L(`🧵 Fadenhalter in ${zoneOf(zone).name}: ${h.name} (seit ${inZoneMin(h)} Min, Akku ${battStufe(h)})${why ? ' – ' + why : ''}. Liste und Warteliste sind übergeben, jedes Handy hat eine Kopie.`, 'g');
+    if (old) W.st.handovers++;
+    for (const x of humans()) redraw(x);
+  } else if (old) W.L(`🧵 In ${zoneOf(zone).name} ist niemand als Fadenhalter geeignet. Alle zählen nur, was sie selbst sehen.`, 'w');
+}
+function handHolder(p) {
+  if (W.holder[p.zone] !== p.id) return;
+  const z = p.zone; p.skipHold = true; W.holder[z] = null; electHolder(z, `${p.name} gibt ab`); p.skipHold = false;
+}
+function pump(zone) {
+  let free = seatsFree(zone);
+  for (const w of waitOf(zone)) {
+    if (free <= 0) break;
+    if (W.holds.some(h => h.offer && h.owner === w.pid && h.until > W.vt)) continue;
+    const p = W.P.get(w.pid); if (!p) continue;
+    W.holds.push({ zone, until: W.vt + W.cfg.offerMs, owner: p.id, offer: true }); free--;
+    W.L(`🎟 Platz frei in ${zoneOf(zone).name}: ${p.name} (Nr. ${waitOf(zone).indexOf(w) + 1} der Warteliste) bekommt ein Angebot, ${Math.round(W.cfg.offerMs / 60000 * 10) / 10} Min Zeit`, 'g');
+    notify(p, `Ein Platz in ${zoneOf(zone).name} ist frei. Du hast ${Math.round(W.cfg.offerMs / 60000)} Min Zeit.`, 'warn'); redraw(p);
+  }
+}
+function expireHolds() {
+  const gone = W.holds.filter(h => h.until <= W.vt);
+  if (gone.length) {
+    W.holds = W.holds.filter(h => h.until > W.vt);
+    for (const h of gone) if (h.offer) {
+      const p = W.P.get(h.owner); W.wait[h.zone] = waitOf(h.zone).filter(w => w.pid !== h.owner);
+      W.L(`⌛ Angebot für ${p ? p.name : '?'} abgelaufen, die nächste Person ist dran`);
+      if (p) { notify(p, 'Dein Angebot ist abgelaufen. Du bist nicht mehr auf der Warteliste.', 'warn'); redraw(p); }
+    } else W.L(`🪑 Reservierter Platz in ${zoneOf(h.zone).name} ist wieder frei`);
+  }
+  for (const z of ZIDS()) pump(z);
+}
+function joinWait(p, zone) {
+  const wl = waitOf(zone); if (wl.some(w => w.pid === p.id)) return;
+  wl.push({ pid: p.id, since: W.vt }); W.L(`📋 ${p.name} steht auf der Warteliste von ${zoneOf(zone).name} (Nr. ${wl.length})`); pump(zone); redraw(p);
+}
+function leaveWait(p, zone) {
+  W.wait[zone] = waitOf(zone).filter(w => w.pid !== p.id); W.holds = W.holds.filter(h => !(h.offer && h.owner === p.id));
+  W.L(`📋 ${p.name} verlässt die Warteliste von ${zoneOf(zone).name}`); pump(zone); redraw(p);
+}
 function clockAfter(ms) { let h = W.clock.h + ms / 3600000; h = h % 24; const hh = Math.floor(h), mm = Math.ceil((h - hh) * 60); return String(mm === 60 ? hh + 1 : hh).padStart(2, '0') + ':' + String(mm === 60 ? 0 : mm).padStart(2, '0'); }
 
 /* ---------- Zone betreten / verlassen ---------- */
 function enterZone(p, visible, zone) {
   if (zone) p.zone = zone;
   p.inZone = true; p.visible = visible; p.known.clear(); p.pend.clear(); p.beaconSince = W.vt;
-  W.holds = W.holds.filter(h => h.owner !== p.id); p.gpsLast = W.vt; p.gpsDue = W.vt + GPS_EVERY; p.gpsAsk = false;
+  W.holds = W.holds.filter(h => h.owner !== p.id); W.wait[p.zone] = waitOf(p.zone).filter(w => w.pid !== p.id); p.since = W.vt; p.gpsLast = W.vt; p.gpsDue = W.vt + GPS_EVERY; p.gpsAsk = false;
   if (p.human) W.st.joins++;
   W.L(`${p.name || 'Gast'} betritt ${zoneOf(p.zone).name}${visible ? '' : ' (nur zuschauen)'}`);
+  electHolder(p.zone);
   redraw(p);
 }
-function leaveZone(p, why) {
+function leaveZone(p, why, lost) {
   if (!p.inZone) return;
   p.inZone = false; p.gpsAsk = false;
-  if (p.visible) { W.holds.push({ zone: p.zone, until: W.vt + SEAT_HOLD, owner: p.id }); W.L(`⏳ Platz in ${zoneOf(p.zone).name} bleibt 5 Min gesperrt (${p.name} ist weg)`); }
+  const wasHolder = W.holder[p.zone] === p.id;
+  if (p.visible && lost) {
+    if (W.cfg.holdLost > 0 && liveHolds(p.zone).filter(h => !h.offer).length < W.cfg.holdMax) { W.holds.push({ zone: p.zone, until: W.vt + W.cfg.holdLost, owner: p.id }); W.L(`⏳ Verbindung zu ${p.name} weg: Platz in ${zoneOf(p.zone).name} bleibt ${Math.round(W.cfg.holdLost / 6000) / 10} Min für ${p.name} reserviert`); }
+    else W.L(`⏳ Verbindung zu ${p.name} weg: Platz wird nicht gehalten (schon ${W.cfg.holdMax} reserviert oder Reservierung aus)`, 'w');
+  } else if (p.visible) W.L(`🚪 ${p.name} geht bewusst: Platz in ${zoneOf(p.zone).name} sofort frei`);
   for (const [oid, c] of p.chats) {
     const o = W.P.get(oid); const oc = o && o.chats.get(p.id);
     if (oc && !oc.ended) { oc.ended = true; W.st.aborts++; W.L(`⚠ Chat ${o.name}↔${p.name} abgebrochen (${p.name} ist weg)`, 'w'); notify(o, `${p.name} hat die Zone verlassen. Der Chat wird gelöscht.`, 'warn'); redraw(o); }
@@ -168,6 +250,12 @@ function leaveZone(p, why) {
   for (const o of people()) { if (o === p) continue; o.got.delete(p.id); o.sent.delete(p.id); o.match.delete(p.id); o.known.delete(p.id); o.pend.delete(p.id); if (o.human) redraw(o); }
   W.L(`${p.name} verlässt die Zone${why ? ' (' + why + ')' : ''}`);
   if (p.bot) { W.P.delete(p.id); if (W.onBots) W.onBots(); }
+  if (wasHolder) {
+    W.holder[p.zone] = null;
+    if (lost) { W.threadAt[p.zone] = W.vt + W.cfg.threadWait; W.L(`🧵 Fadenhalter ${p.name} weg (Verbindung): die anderen warten ${Math.round(W.cfg.threadWait / 1000)} s und wählen dann neu. Das zählt nicht als Ausfall.`, 'w'); }
+    else electHolder(p.zone, `${p.name} hat sich abgemeldet`);
+  }
+  pump(p.zone);
   redraw(p);
 }
 
@@ -183,7 +271,7 @@ function sendHeart(from, to) {
 }
 function deliverHeart(from, to) {
   if (!from.inZone || !to.inZone) return;
-  to.seedsOf.set(from.id, from.seed);
+  ensureKey(from, to);
   if (hides(to, from)) { W.st.dropped++; W.L(`🚫 Herz von ${from.name} bei ${to.name} still verworfen (blockiert) – ${from.name} merkt nichts`); return; }
   to.got.add(from.id);
   if (from.got.has(to.id)) { makeMatch(from, to); return; }
@@ -210,7 +298,7 @@ function transmit(from, to, m) {
     if (!from.inZone) return;
     if (!linkOK(from, to)) { m.st = 'failed'; W.st.fails++; W.L(`⚠ Nachricht ${from.name}→${to.name} nicht zugestellt`, 'w'); redraw(from); return; }
     m.st = 'delivered';
-    to.seedsOf.set(from.id, from.seed);
+    ensureKey(from, to);
     if (hides(to, from)) { W.st.dropped++; W.L(`🚫 Nachricht von ${from.name} bei ${to.name} still verworfen (blockiert)`); redraw(from); return; }
     const c2 = chatOf(to, from); if (c2.ended) { redraw(from); return; }
     c2.msgs.push({ mine: false, text: m.text, t: W.vt }); c2.unread++;
@@ -355,6 +443,16 @@ function moveCourier(b) {
 
 /* ---------- Dauerhafte Hintergrundprozesse ---------- */
 function loops() {
+  /* Reservierungen und Angebote ablaufen lassen, Warteliste bedienen, Fadenhalter prüfen */
+  (function seats() { expireHolds(); W.after(1000, seats); })();
+  (function thread() {
+    for (const z of ZIDS()) {
+      const hid = W.holder[z], h = hid && W.P.get(hid);
+      if (h && !canHold(h)) { W.L(`🧵 ${h.name} gibt die Liste ab (${!h.inZone ? 'weg' : battStufe(h) === 'niedrig' ? 'Akku unter 30 %' : h.s.noHold ? 'möchte nicht halten' : 'nicht erreichbar'}), Übergabe ohne Funkloch`); W.holder[z] = null; electHolder(z, 'Übergabe'); }
+      else if (!h && W.vt >= (W.threadAt[z] || 0)) electHolder(z, W.threadAt[z] ? 'Neuwahl nach Ausfall' : '');
+    }
+    W.after(3000, thread);
+  })();
   /* Standort-Abgleich alle 15 Min (nur mit Standort-Erlaubnis) */
   (function gps() {
     for (const v of humans()) if (v.inZone && v.perm.loc === 'granted' && !v.gpsAsk && W.vt >= v.gpsDue) { v.gpsAsk = true; W.L(`📍 ${v.name}: GPS kurz aktiv, Rückfrage "noch in der Zone?"`); notify(v, '📍 GPS war kurz an: Bist du noch in der Zone?', ''); redraw(v); }
@@ -407,8 +505,8 @@ function loops() {
     const iv = { aus: 0, mittel: 12000, hoch: 4000 }[W.cfg.flux];
     if (iv) {
       const bs = bots();
-      if (Math.random() < .5 && seatsFree((humans().find(h => h.inZone) || { zone: 'bus' }).zone) > 0) addBot(null, pick(['freundlich', 'freundlich', 'schuechtern', 'langsam']), { zone: (humans().find(h => h.inZone) || { zone: 'bus' }).zone });
-      else { const free = bs.filter(b => ![...b.chats.values()].some(c => !c.ended)); if (free.length && bs.length > 1) leaveZone(pick(free), 'geht'); }
+      if (Math.random() < .5 && seatsFree((humans().find(h => h.inZone) || { zone: 'bus' }).zone) > 0 && !waitOf((humans().find(h => h.inZone) || { zone: 'bus' }).zone).length) addBot(null, pick(['freundlich', 'freundlich', 'schuechtern', 'langsam']), { zone: (humans().find(h => h.inZone) || { zone: 'bus' }).zone });
+      else { const free = bs.filter(b => ![...b.chats.values()].some(c => !c.ended)); if (free.length && bs.length > 1) { const lostLeave = Math.random() < .35; leaveZone(pick(free), lostLeave ? 'Verbindung weg' : 'geht', lostLeave); } }
     }
     W.after(iv || 2000, flux);
   })();
