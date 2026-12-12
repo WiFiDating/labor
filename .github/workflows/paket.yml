@@ -1,0 +1,21 @@
+name: Paket-Manifest
+
+# Hält paket/manifest.json (Prüfsummen) aktuell, damit die Vorab-Hülle jede Branch-Version laden kann.
+on:
+  push:
+    paths: ["paket/**", "spiel/**", "tools/paket.py"]
+
+permissions:
+  contents: write
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/paket.py
+      - name: Änderungen committen
+        run: |
+          git config user.name "paket-bot"; git config user.email "paket-bot@users.noreply.github.com"
+          git add -A paket
+          git diff --cached --quiet || (git commit -m "Paket-Manifest aktualisiert" && git push)
