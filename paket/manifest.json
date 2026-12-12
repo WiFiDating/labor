@@ -1,12 +1,47 @@
 {
- "version": "0.0.1",
+ "version": "0.0.2",
  "stand": "2026-12-12",
- "notiz": "Erstes Paket: Startseite und Faden-Spiel (zwei Handys, QR).",
+ "notiz": "Neu: Radar, Chat und Zone als Simulation im Paket, dazu Faden-Spiel.",
  "files": [
   {
    "p": "index.html",
-   "sha": "b674d009c7242cdbb62768dc1ee24ee3e1b300e08599cf05401272118bf228be",
-   "n": 1785
+   "sha": "813824139113583829b41bf71377c431f885988e24636db4c1fe79c0598ed52a",
+   "n": 1867
+  },
+  {
+   "p": "labor/index.html",
+   "sha": "dc7fda558e4f76924c9c71cd108633a0d063ec041ae363e4ea398870bd828dff",
+   "n": 502
+  },
+  {
+   "p": "labor/lab.js",
+   "sha": "c96a8b42c46ae32a4fa404e4eeed94c08ce14ca618b3d3e54c8f7a67441fe0f7",
+   "n": 17896
+  },
+  {
+   "p": "labor/labor.css",
+   "sha": "3fd87d4bdb3851be89a9483a8cfe17c9b0ab2c719c443cb860ea185955b061cf",
+   "n": 9722
+  },
+  {
+   "p": "labor/messdaten.html",
+   "sha": "da7e43160a934c442e5eeec99178aa8099e2a4c31ce38c2fa1b87e352b54baea",
+   "n": 16856
+  },
+  {
+   "p": "labor/phone.js",
+   "sha": "2985f0eb7c98c4cd64adb6dae0e38e6610b77eb6505135e264043525ed9b5110",
+   "n": 73239
+  },
+  {
+   "p": "labor/spiel.js",
+   "sha": "cb64e615ddbfd3a691db3e0e9bbd771d2b3109306e8dc190055e9ab03700a132",
+   "n": 20441
+  },
+  {
+   "p": "labor/world.js",
+   "sha": "3d72450c7144fe6e32701374fb5805e4b5e4965162d8b4a563014ec6e878e4d1",
+   "n": 37149
   },
   {
    "p": "spiel/index.html",
