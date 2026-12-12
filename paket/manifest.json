@@ -1,12 +1,12 @@
 {
- "version": "0.0.2",
+ "version": "0.0.3",
  "stand": "2026-12-12",
- "notiz": "Neu: Radar, Chat und Zone als Simulation im Paket, dazu Faden-Spiel.",
+ "notiz": "Neu: echter Radar über BLE (braucht Hülle 0.1.0). Dazu Simulation und Faden-Spiel.",
  "files": [
   {
    "p": "index.html",
-   "sha": "813824139113583829b41bf71377c431f885988e24636db4c1fe79c0598ed52a",
-   "n": 1867
+   "sha": "2c0b344a05d77e38cad6635b4254929045264156236d8469088ea08d0baf5769",
+   "n": 2019
   },
   {
    "p": "labor/index.html",
@@ -42,6 +42,11 @@
    "p": "labor/world.js",
    "sha": "3d72450c7144fe6e32701374fb5805e4b5e4965162d8b4a563014ec6e878e4d1",
    "n": 37149
+  },
+  {
+   "p": "radar/index.html",
+   "sha": "bd99992aeec70d6d7bbbd9731e23d73e617a5fb550b8d8ccf6f4d4391e638809",
+   "n": 3410
   },
   {
    "p": "spiel/index.html",

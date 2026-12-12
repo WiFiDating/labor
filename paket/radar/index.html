@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar</title>
+<style>
+:root{--bg:#11143a;--card:#1b1f4d;--line:#34388a;--txt:#f4f5ff;--sub:#a8aedb;--pink:#ff8fab;--blue:#6fd0ff;--grad:linear-gradient(135deg,#ff8fab,#6fd0ff)}
+body{margin:0;padding:22px 16px 30px;background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,sans-serif}
+h1{margin:0 0 4px;font-size:25px}.sub{color:var(--sub);font-size:15px}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:26px;background:var(--grad);color:#11143a;font-weight:700;font-size:17px;margin:12px 0}
+.btn.g{background:transparent;color:var(--txt);border:1.5px solid var(--line)}
+.p{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:10px 0}
+.av{font-size:32px;width:46px;text-align:center}.nm{font-weight:700}.mt{color:var(--sub);font-size:13px}
+.nah{color:#7dffa8}.mittel{color:#ffe27a}.weit{color:#ff9a9a}
+.box{border-left:3px solid var(--line);padding-left:10px;color:var(--sub);font-size:14px;margin:14px 0}
+a{color:var(--blue)}
+</style></head><body>
+<h1>📡 Radar</h1>
+<p class="sub">Echte Leute in der Nähe über Bluetooth LE. Jede App sendet eine zufällige Kennung, die bei jedem Start wechselt. Kein Name, keine Gerätenummer.</p>
+<button class="btn" id="go">Radar starten</button>
+<div id="st" class="sub"></div>
+<div id="list"></div>
+<div class="box">Zum Testen mit einem Handy: Auf dem zweiten Handy läuft das Messlabor (erscheint als „Messlabor“) oder die Hülle mit diesem Radar. Gemessen wird die Signalstärke, daraus nur „nah / mittel / weit“.</div>
+<p class="sub"><a href="../index.html">← Start</a></p>
+<script>
+const EM=['🦊','🐙','🦉','🐳','🦄','🐝','🐸','🦋','🐧','🐢','🦔','🐼','🦒','🐬','🦜','🐞'];
+const $=s=>document.querySelector(s);
+const em=id=>EM[parseInt(id.slice(0,2),16)%EM.length];
+let on=false,t=0;
+function txt(s){return {aus:'Radar aus.',laeuft:'Radar läuft.',bt_aus:'Bluetooth ist aus. Schalte es ein und starte neu.',erlaubnis:'Erlaubnis fehlt. Ohne „Geräte in der Nähe“ kann der Radar nicht suchen.',fehler:'Fehler.'}[s]||s}
+function tick(){
+  if(typeof Funk==='undefined'){$('#st').textContent='Der Radar läuft nur in der Hülle (App), nicht im Browser.';$('#go').disabled=true;return}
+  const s=JSON.parse(Funk.status());$('#st').textContent=txt(s.zustand)+(s.meldung?' '+s.meldung:'')+(s.zustand==='laeuft'?' Deine Kennung: '+s.eigene:'');
+  const l=JSON.parse(Funk.peers());
+  $('#list').innerHTML=l.length?l.map(p=>`<div class="p"><div class="av">${p.art==='app'?em(p.id):'🧪'}</div><div><div class="nm">${p.art==='app'?'Jemand in der Nähe':'Messlabor-Handy'} <span class="${p.nah}">· ${p.nah}</span></div><div class="mt">Kennung ${p.id} · Signal ${p.rssi} dBm · vor ${Math.round(p.vorMs/1000)} s gesehen · seit ${Math.round(p.seitMs/1000)} s da</div></div></div>`).join(''):(s.zustand==='laeuft'?'<p class="sub">Noch niemand gefunden …</p>':'');
+}
+$('#go').onclick=()=>{ if(typeof Funk==='undefined')return; on=!on; if(on){Funk.start();$('#go').textContent='Radar stoppen';$('#go').className='btn g';t=setInterval(tick,1000)}else{Funk.stop();$('#go').textContent='Radar starten';$('#go').className='btn';clearInterval(t);tick()} };
+tick();
+</script></body></html>
