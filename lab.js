@@ -7,8 +7,8 @@ const $ = (s, r) => (r || document).querySelector(s);
 function reset() {
   W.q = []; W.vt = 0; W.P.clear(); W.logs = []; W.phones = [];
   W.st = { handovers: 0, hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 };
-  W.skew = 0; W.board = { bus: [], markt: [], park: [] }; W.blocklist = new Set(); W.blver = 0; W.holds = []; W.holder = {}; W.threadAt = {}; W.wait = { bus: [], markt: [], park: [] };
-  W.cfg = Object.assign({ zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true, holdLost: 120000, holdMax: 3, offerMs: 120000, threadWait: 30000 }, SCEN[LAB.scn].cfg);
+  W.skew = 0; W.board = { bus: [], markt: [], park: [] }; W.blocklist = new Set(); W.blver = 0; W.holds = []; W.game = null; W.holder = {}; W.threadAt = {}; W.wait = { bus: [], markt: [], park: [] };
+  W.cfg = Object.assign({ zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true, holdLost: 120000, holdMax: 3, offerMs: 120000, threadWait: 30000, lag: 15 }, SCEN[LAB.scn].cfg);
   const mara = mkPerson({ name: 'Mara', av: 0, age: '25–34', seeks: 'Alle', intent: 'Kennenlernen', interests: ['Kaffee', 'Bücher'], human: 1, x: .5, y: .5 });
   W.P.set(mara.id, mara); LAB.mara = mara; LAB.lea = null;
   if (LAB.two) {
@@ -53,6 +53,8 @@ function labDraw() {
 <div class="lrow"><label>Angebot an Wartende: <b id="hov">${Math.round(W.cfg.offerMs / 6000) / 10} Min</b></label><input type="range" min="0.5" max="5" step="0.5" value="${W.cfg.offerMs / 60000}" id="hoff"></div>
 <div class="lrow"><label>Wartezeit bis Neuwahl Fadenhalter: <b id="htv">${Math.round(W.cfg.threadWait / 1000)} s</b></label><input type="range" min="0" max="60" step="5" value="${W.cfg.threadWait / 1000}" id="hth"></div>
 <div id="thread" class="hint"></div>
+<div class="lrow"><label>Faden-Spiel, Funk-Verzögerung: <b id="glv">${W.cfg.lag} ms</b></label><input type="range" min="0" max="800" step="5" value="${W.cfg.lag}" id="glag"></div>
+<div class="lrow"><button data-l="gamehole">Funkloch 1 s (Faden-Spiel)</button></div>
 <div class="lrow"><label>30 s ohne Gegenstelle → Zonenübersicht</label><button class="${W.cfg.lonely ? 'on' : ''}" data-l="lonely">${W.cfg.lonely ? 'An' : 'Aus'}</button></div>
 <div class="lrow"><label>Bots schicken von sich aus Herzen</label><button class="${W.cfg.proactive ? 'on' : ''}" data-l="pro">${W.cfg.proactive ? 'An' : 'Aus'}</button></div>
 <div class="lrow"><label>Wackeliger Funk (alle 30 s, 8 s weg)</label><button class="${W.cfg.flaky ? 'on' : ''}" data-l="flaky">${W.cfg.flaky ? 'An' : 'Aus'}</button></div>
@@ -130,6 +132,7 @@ document.addEventListener('click', e => {
   if (a === 'addbot') { addBot(null, 'freundlich'); return; }
   if (a === 'botheart') { const bt = W.P.get(id); if (bt && LAB.mara.inZone) sendHeart(bt, LAB.mara); return; }
   if (a === 'botleave') { const bt = W.P.get(id); if (bt) leaveZone(bt, 'Lab'); return; }
+  if (a === 'gamehole') { gameHole(); return; }
   if (a === 'botlost') { const bt = W.P.get(id); if (bt) leaveZone(bt, 'Verbindung weg', true); return; }
   if (a === 'humanlost') { const hm = W.P.get(id); if (hm && hm.inZone) { leaveZone(hm, 'Handy aus (Verbindung weg)', true); if (hm.phone) { hm.phone.screen = 'join'; hm.phone.zid = hm.zone; hm.phone.built = null; redraw(hm); } } return; }
   if (a === 'copy') {
@@ -144,6 +147,7 @@ document.addEventListener('change', e => {
   if (t.dataset.l === 'style') { const bt = W.P.get(t.dataset.id); if (bt) { Object.assign(bt.bot, STYLES[t.value], { style: t.value }); W.L(`${bt.name}: Verhalten → ${STYLES[t.value].label}`); } }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'glag') { W.cfg.lag = +e.target.value; $('#glv').textContent = e.target.value + ' ms'; }
   if (e.target.id === 'hlost') { W.cfg.holdLost = +e.target.value * 60000; $('#hlv').textContent = Math.round(W.cfg.holdLost / 6000) / 10 + ' Min'; }
   if (e.target.id === 'hmax') { W.cfg.holdMax = +e.target.value; $('#hmv').textContent = e.target.value; }
   if (e.target.id === 'hoff') { W.cfg.offerMs = +e.target.value * 60000; $('#hov').textContent = Math.round(W.cfg.offerMs / 6000) / 10 + ' Min'; }
