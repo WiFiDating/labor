@@ -177,7 +177,7 @@ function spielBuild(ph) {
   return `<div class="row" style="padding:28px 20px 8px;gap:10px"><button class="ib" data-act="gameback" aria-label="Abbrechen">${I.back}</button><span style="font-size:calc(18px*var(--fs,1));font-weight:700">🧵 Faden-Spiel</span><span class="sub" id="gInfo" style="margin-left:auto"></span></div>
 <div class="col" style="padding:0 16px 16px;gap:10px;flex:1">
 <span class="sub" style="font-weight:400">${bar}</span>
-<div style="position:relative"><canvas id="gCv" width="600" height="720" style="width:100%;aspect-ratio:5/6;border-radius:16px;touch-action:none;display:block;background:#05050f"></canvas><div id="gRes" style="position:absolute;inset:0"></div></div>${cmds}
+<div style="position:relative"><canvas id="gCv" width="600" height="720" style="width:100%;aspect-ratio:5/6;border-radius:16px;touch-action:none;display:block;background:#05050f"></canvas><div id="gRes" style="position:absolute;inset:0;pointer-events:none"></div></div>${cmds}
 <span class="sub" style="font-weight:400;font-size:calc(12px*var(--fs,1))">Prototyp: In echt sprecht ihr miteinander. Hier im Labor rufst du dem anderen Handy selbst zu.</span></div>`;
 }
 function spielAttach(ph) {
@@ -185,6 +185,8 @@ function spielAttach(ph) {
   const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * GAME.cols, y: (e.clientY - r.top) / r.height * GAME.rows }; };
   const g = W.game; if (!g || g.b !== ph.p.id) return;       /* nur der Blinde zieht */
   ph._gt = null;
+  const nos = e => e.preventDefault();
+  cv.addEventListener('touchstart', nos, { passive: false }); cv.addEventListener('touchmove', nos, { passive: false });
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ph._gt = pos(e); });
   cv.addEventListener('pointermove', e => { if (ph._gt) ph._gt = pos(e); });
   const up = () => { ph._gt = null; };
@@ -227,7 +229,7 @@ function spielFrame(ph, now) {
 function spielOverlay(ph, phase, role) {
   const g = W.game, ov = ph.body.querySelector('#gRes'); if (!ov) return;
   const p = ph.p, o = gOther(g, p);
-  const box = (t, sub, btns) => `<div style="position:absolute;inset:0;border-radius:16px;background:rgba(5,5,15,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center"><span style="font-size:calc(22px*var(--fs,1));font-weight:700">${t}</span><span class="sub" style="font-weight:400">${sub}</span><div class="col" style="gap:8px;width:100%">${btns}</div></div>`;
+  const box = (t, sub, btns) => `<div style="pointer-events:auto;position:absolute;inset:0;border-radius:16px;background:rgba(5,5,15,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center"><span style="font-size:calc(22px*var(--fs,1));font-weight:700">${t}</span><span class="sub" style="font-weight:400">${sub}</span><div class="col" style="gap:8px;width:100%">${btns}</div></div>`;
   if (phase === 'play') { ov.innerHTML = ''; return; }
   const note = `Funkverkehr: ${GAME.HZ} Pakete pro Sekunde à ${GAME.BYTES} Byte, zusammen ${g.kb || '0'} KB. Das ist wenig. Teurer für den Akku ist, dass das Funkmodul die ganze Zeit wach bleibt.`;
   if (phase === 'done') { ov.innerHTML = box('Spiel beendet', `${esc(o ? o.name : 'Die andere Person')} hat das Spiel verlassen.`, '<button class="btn ghost" data-act="gameback">Zurück zum Chat</button>'); return; }

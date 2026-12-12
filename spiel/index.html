@@ -314,6 +314,7 @@ $('#pEnd').onclick = leave;
 /* Zeichnen */
 const cv = $('#cv'), ctx = cv.getContext('2d'); let pdown = false;
 const cell = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * G.cols, y: (e.clientY - r.top) / r.height * G.rows }; };
+const nos = e => e.preventDefault(); cv.addEventListener('touchstart', nos, { passive: false }); cv.addEventListener('touchmove', nos, { passive: false });
 cv.addEventListener('pointerdown', e => { if (!game.lotse) { cv.setPointerCapture(e.pointerId); const c = cell(e); game.tx = c.x; game.ty = c.y; pdown = true; } });
 cv.addEventListener('pointermove', e => { if (pdown && !game.lotse) { const c = cell(e); game.tx = c.x; game.ty = c.y; } });
 const up = () => { pdown = false; game.tx = null; game.ty = null; };
