@@ -22,6 +22,7 @@ function echtTick() {
   if (!ECHT.on || !echtGibt()) return;
   const me = LAB.mara; let st, l, c;
   try { st = JSON.parse(Funk.status()); l = JSON.parse(Funk.peers()); c = JSON.parse(Funk.chat()); } catch (e) { return; }
+  me.btOn = st.zustand !== 'bt_aus';
   const ids = new Set();
   for (const p of l) { if (p.art !== 'app') continue; ids.add(p.id); const o = echtPerson(p.id); o.inZone = true; o.link = true; o.funk = p.funk; echtPlatz(o, p.nah); }
   for (const [id, o] of ECHT.seen) if (!ids.has(id) && o.inZone && !(c.zustand === 'verbunden' && c.mit === id)) o.inZone = false;

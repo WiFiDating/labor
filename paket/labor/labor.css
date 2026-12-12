@@ -109,3 +109,16 @@ html.hasfull,html.hasfull body{overflow:hidden;overscroll-behavior:none}
 .pfh{display:none}
 .huelle .pw.full .pfh{display:block;position:fixed;top:5px;left:6px;z-index:101;background:#14173d;color:#fff;border:1px solid var(--line3);border-radius:14px;padding:4px 10px;font-size:12px;text-decoration:none}
 .pw.full::before{content:'';position:fixed;top:0;left:0;right:0;height:38px;background:#000;z-index:100}
+
+/* Maestro: schwebender Kopf unten rechts, Sprechblase darüber. Kein Blinken, keine Bewegung. */
+.mae{position:absolute;right:12px;bottom:92px;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:310px}
+.mf{width:52px;height:52px;border-radius:26px;border:2px solid var(--line3);background:#1b1f4d;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 4px 14px #0008}
+.mf.has{border-color:var(--pink)}
+.mb{background:#232866;border:1px solid var(--blue);border-radius:18px 18px 4px 18px;padding:12px 14px;box-shadow:0 6px 20px #000a;display:flex;flex-direction:column;gap:8px;font-size:calc(15px*var(--fs,1));line-height:calc(21px*var(--fs,1))}
+.mb .mp{font-size:calc(24px*var(--fs,1));line-height:1}
+.mb .mt{color:var(--txt)}
+.mbs{display:flex;flex-wrap:wrap;gap:6px}
+.mbt{border:1px solid var(--line3);background:transparent;color:var(--txt);border-radius:16px;min-height:36px;padding:0 12px;font-size:calc(14px*var(--fs,1))}
+.mbt.off{opacity:.45}
+.mx{display:flex;gap:14px}
+.mx button{background:none;border:0;color:var(--sub);font-size:calc(13px*var(--fs,1));padding:4px 0;text-decoration:underline}

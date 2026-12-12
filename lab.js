@@ -47,6 +47,7 @@ function labDraw() {
 <div class="lrow">${seg([['sim', '🧪 Simulation'], ['echt', '📡 Echt']], ECHT.on ? 'echt' : 'sim', 'modus')}</div>
 <div class="hint">${ECHT.on ? 'Echt-Modus: Radar und Chat kommen von echten Handys in der Nähe. Zone, Warteliste, Fadenhalter und Spiel sind noch Simulation. Zwei Handys mit der Hülle, auf beiden den Echt-Modus starten.' : (echtGibt() ? 'Simulation ohne Funk: Ablauf und Gefühl testen. Mit „Echt“ nutzt dieselbe Oberfläche den echten Funk.' : 'Simulation ohne Funk: Ablauf und Gefühl testen, bevor ihr real ins Café geht. „Echt“ geht nur in der Hülle (App) auf dem Handy.')}</div>
 <h3>Werkzeuge</h3><div class="lrow"><a href="messdaten.html" style="color:var(--blue)">Messdaten der Mess-App auswerten →</a></div><div class="lrow"><a href="spiel/index.html" style="color:var(--blue)">🧵 Faden-Spiel Demo (2 Handys, QR) →</a></div>
+<h3>Maestro</h3><div class="lrow"><button data-l="maereset">Gedächtnis zurücksetzen (Willkommen erscheint neu)</button></div>
 <h3>Szenario</h3><div class="lrow"><select id="scn">${Object.entries(SCEN).map(([k, v]) => `<option value="${k}" ${LAB.scn === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><button class="p" data-l="start">Starten</button></div>
 <h3>Zeit</h3><div class="lrow">${seg([[1, '1×'], [5, '5×'], [20, '20×']], W.speed, 'speed')}<button class="${W.paused ? 'on' : ''}" data-l="pause">${W.paused ? '▶ Weiter' : '⏸ Pause'}</button></div>
 <h3>Zone</h3>
@@ -112,6 +113,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-l]'); if (!b) return;
   const a = b.dataset.l, id = b.dataset.id, v = b.dataset.v;
   if (a === 'modus') { if (v === 'echt') { if (!echtGibt()) { alert('Echt geht nur in der Hülle (App) auf dem Handy.'); return; } echtStart(); } else { LAB.scn = $('#scn') ? $('#scn').value : 'ruhig'; reset(); } return; }
+  if (a === 'maereset') { for (const h of humans()) if (h.phone) maeReset(h.phone); W.L('🪄 Maestro-Gedächtnis zurückgesetzt'); return; }
   if (a === 'start') { LAB.scn = $('#scn').value; reset(); return; }
   if (a === 'speed') { W.speed = +v; labDraw(); return; }
   if (a === 'pause') { W.paused = !W.paused; labDraw(); return; }
