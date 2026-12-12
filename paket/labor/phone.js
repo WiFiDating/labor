@@ -17,7 +17,7 @@ const RING = [62, 122, 182];
 const CAP = [3, 5, 7];
 
 const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|es|de|io|me|app|ly|co|info|xyz|link)\b)/i;
-function fitFull() { document.documentElement.style.setProperty('--sf', Math.min(window.innerWidth / 390, window.innerHeight / 844).toFixed(3)); }
+function fitFull() { document.documentElement.style.setProperty('--sf', Math.min(window.innerWidth / 390, (window.innerHeight - 38) / 844).toFixed(3)); }
 window.addEventListener('resize', fitFull);
 class Phone {
   constructor(p, mount) {
@@ -454,8 +454,7 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
       case 'pickzone': this.zid = d.id; this.zNotice = ''; break;
       case 'usezone':
         if (p.inZone && this.zid === p.zone) { this.screen = 'main'; this.tab = 'radar'; this.built = null; }                 /* gewählte Zone = aktuelle Zone: direkt zum Radar */
-        else if (p.inZone) { this.toast('Du bist in „' + zoneOf(p.zone).name + '“. Zum Wechseln erst „Zone verlassen“.'); }   /* bleibt auf der Karte, keine Sackgasse */
-        else { this.screen = 'join'; this.built = null; }
+        else { if (p.inZone) { leaveZone(p, 'wechselt die Zone'); this.sel = null; this.toast('Zone gewechselt. Alles aus der alten Zone ist gelöscht.'); } this.screen = 'join'; this.built = null; }   /* Wechsel mit einem Tipp */
         break;
       case 'gpost': { const g = postGreet(p, this.gDraft); if (g) { this.gDraft = ''; this.seenGreets.add(g.id); } else this.toast('Dein Gruß ist leer oder du hast hier schon einen.', 'warn'); break; }
       case 'greport': { const g = W.board[p.zone].find(x => x.id === d.id); if (g && reportGreet(p, g)) { this.makeDraft('Gruß melden', `Gruß-Kennung: ${g.id}\nZone: ${zoneOf(g.zone).name}\n(Es wird kein Profil und kein Standort angehängt.)`); this.toast('Meldung vorbereitet: E-Mail-Entwurf an das Support-Profil.'); } break; }
