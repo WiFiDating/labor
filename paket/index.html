@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:">
+<title>WiFiDating Vorab</title>
+<style>
+:root{--bg:#11143a;--card:#1b1f4d;--line:#34388a;--txt:#f4f5ff;--sub:#a8aedb;--grad:linear-gradient(135deg,#ff8fab,#6fd0ff)}
+body{margin:0;padding:26px 18px;background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,sans-serif}
+h1{margin:0 0 4px;font-size:26px}.sub{color:var(--sub);font-size:15px}
+a.k{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0;color:var(--txt);text-decoration:none}
+a.k b{display:block;font-size:18px}a.k span{color:var(--sub);font-size:14px}
+a.k.off{opacity:.5;pointer-events:none}
+#v{margin-top:20px;font-size:13px;color:var(--sub)}
+</style></head><body>
+<h1>WiFiDating <span style="background:var(--grad);-webkit-background-clip:text;color:transparent">Vorab</span></h1>
+<p class="sub">Testversion. Die Funktionen unten kommen als Paket von GitHub und laufen lokal auf deinem Handy.</p>
+<a class="k" href="spiel/index.html"><b>🧵 Faden-Spiel</b><span>Zu zweit nebeneinander. Verbindet zwei Handys im selben WLAN per QR-Code.</span></a>
+<a class="k off"><b>📡 Radar</b><span>kommt</span></a>
+<a class="k off"><b>💬 Chat</b><span>kommt</span></a>
+<div id="v"></div>
+<script>
+try{var i=JSON.parse(Huelle.info());document.getElementById('v').textContent='Hülle '+i.huelle+' · Paket '+i.paket+' · Kanal '+i.kanal;}catch(e){document.getElementById('v').textContent='Im Browser geöffnet (keine Hülle).';}
+</script></body></html>

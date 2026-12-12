@@ -1,0 +1,32 @@
+{
+ "version": "0.0.1",
+ "stand": "2026-12-12",
+ "notiz": "Erstes Paket: Startseite und Faden-Spiel (zwei Handys, QR).",
+ "files": [
+  {
+   "p": "index.html",
+   "sha": "b674d009c7242cdbb62768dc1ee24ee3e1b300e08599cf05401272118bf228be",
+   "n": 1785
+  },
+  {
+   "p": "spiel/index.html",
+   "sha": "c31cbda4cf4dc3f30375b1bee98c754d6e38c5df208f49cafedf69115059d099",
+   "n": 23748
+  },
+  {
+   "p": "spiel/lib/LIZENZEN.txt",
+   "sha": "3b417b03a7c94ddaa8e03a9de1e1e1586cc43d70d3c1ceae479e54160e758b4d",
+   "n": 297
+  },
+  {
+   "p": "spiel/lib/jsQR.js",
+   "sha": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859",
+   "n": 256885
+  },
+  {
+   "p": "spiel/lib/qrcode.js",
+   "sha": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
+   "n": 56694
+  }
+ ]
+}
