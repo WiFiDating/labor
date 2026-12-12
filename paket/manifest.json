@@ -1,7 +1,7 @@
 {
- "version": "0.0.6",
+ "version": "0.0.7",
  "stand": "2026-12-12",
- "notiz": "Neu: Faden-Spiel über die echte Verbindung (braucht Hülle 0.3.0), Echt läuft im Hintergrund.",
+ "notiz": "Neu: Der Maestro (Guide) mit Gedächtnis und Einstellungen. Faden-Spiel echt, Echt im Hintergrund.",
  "files": [
   {
    "p": "chat/index.html",
@@ -15,23 +15,28 @@
   },
   {
    "p": "labor/echt.js",
-   "sha": "c3af9b84cf7f0a4c1313ccbb1991a6fb2624e11f2f2c4e5f673bcdf6e112e800",
-   "n": 7355
+   "sha": "db905c84c2a0c56f6b9e11f20e31243e3644ae057749b1ca444111d04a43065c",
+   "n": 7392
   },
   {
    "p": "labor/index.html",
-   "sha": "6c92fa7b9afba06d5791d522d179e66470bf925321b794483ac3d27d1892311e",
-   "n": 534
+   "sha": "a62ffb5c57425a77397f814c7c710e7332d893a19b1ff9ff48618a0564b2533c",
+   "n": 569
   },
   {
    "p": "labor/lab.js",
-   "sha": "09715fc6c117db69aa3eb9445c14d5f29485e36890568443b1a6971914f49c27",
-   "n": 19095
+   "sha": "b5e0aca31256fafeb7fc1f8a5c4da0bca87fb946b260bb55afc9df42f49af7b3",
+   "n": 19365
   },
   {
    "p": "labor/labor.css",
-   "sha": "fd9cc13c1d9d74388751835dd2aa83a1609128f6bf36fc043305b565b6203ca8",
-   "n": 10065
+   "sha": "6408e8485f99701335f75db67c8ad2b5ce7b654b44ac824ff8341509f7918614",
+   "n": 11227
+  },
+  {
+   "p": "labor/maestro.js",
+   "sha": "b3e0e59392938d951405143967bc5573afc367377179e075a5c8532b91d5c863",
+   "n": 14279
   },
   {
    "p": "labor/messdaten.html",
