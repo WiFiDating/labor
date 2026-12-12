@@ -23,7 +23,7 @@ class Phone {
   constructor(p, mount) {
     this.p = p; p.phone = this; this.screen = 'join'; this.tab = 'radar'; this.sel = null; this.chatWith = null; this.built = null; this.dismissed = new Set(); this.zid = p.zone || 'bus'; this.seenGreets = new Set(); this.gDraft = ''; this.sup = []; this.draft = null; this.prop = { name: '', kind: 'Café', win: '', note: '' };
     this.wrap = document.createElement('div'); this.wrap.className = 'pw';
-    this.wrap.innerHTML = `<div class="pwl">${esc(p.name)} (${p.human === 1 ? 'dein Handy' : 'zweites Handy'}) <button class="pfs" type="button" title="Vollbild">⛶ Vollbild</button></div><button class="pfx" type="button">✕ Vollbild beenden</button><div class="phone"><div class="body"></div><div class="toasts"></div><div class="ov"></div></div>`;
+    this.wrap.innerHTML = `<div class="pwl">${esc(p.name)} (${p.human === 1 ? 'dein Handy' : 'zweites Handy'}) <button class="pfs" type="button" title="Vollbild">⛶ Vollbild</button></div><button class="pfx" type="button">✕ Vollbild beenden</button><a class="pfh" href="../index.html">← Start</a><div class="phone"><div class="body"></div><div class="toasts"></div><div class="ov"></div></div>`;
     mount.appendChild(this.wrap);
     this.root = this.wrap.querySelector('.phone'); this.body = this.root.querySelector('.body'); this.tz = this.root.querySelector('.toasts'); this.ovEl = this.root.querySelector('.ov');
     const fs = on => { this.wrap.classList.toggle('full', on); document.documentElement.classList.toggle('hasfull', on); fitFull(); };

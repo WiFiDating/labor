@@ -9,9 +9,13 @@ meta = json.load(open(os.path.join(P, 'paket.json'), encoding='utf-8'))
 dst = os.path.join(P, 'spiel')
 shutil.rmtree(dst, ignore_errors=True)
 shutil.copytree(os.path.join(ROOT, 'spiel'), dst)
+sp = os.path.join(dst, 'index.html'); sh = open(sp, encoding='utf-8').read()
+a = sh.index('<p class="sub" style="text-align:center;margin-top:18px">'); b = sh.index('</p>', a) + 4
+sh = sh[:a] + '<p class="sub" style="text-align:center;margin-top:18px"><a href="../index.html">← Zurück zur Startseite</a></p>' + sh[b:]
+open(sp, 'w', encoding='utf-8').write(sh)
 # Labor-Simulation (Radar, Chat, Zone, Spiel) als Kopie im Paket; Google-Schrift entfernt (Hülle blockiert fremde Adressen)
 lab = os.path.join(P, 'labor'); shutil.rmtree(lab, ignore_errors=True); os.makedirs(lab)
-for f in ('world.js', 'phone.js', 'spiel.js', 'lab.js', 'labor.css', 'messdaten.html'):
+for f in ('world.js', 'phone.js', 'spiel.js', 'echt.js', 'lab.js', 'labor.css', 'messdaten.html'):
     t = open(os.path.join(ROOT, f), encoding='utf-8').read()
     if f == 'lab.js': t = t.replace('href="spiel/index.html"', 'href="../spiel/index.html"')
     open(os.path.join(lab, f), 'w', encoding='utf-8').write(t)

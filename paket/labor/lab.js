@@ -1,10 +1,12 @@
 'use strict';
 /* WiFiDating Labor – Steuerpanel, Start, Zeitschleife */
 
+if (typeof Huelle !== 'undefined') document.documentElement.classList.add('huelle');
 const LAB = { scn: 'ruhig', two: false, fs: 1, mara: null, lea: null, loopsOn: false };
 const $ = (s, r) => (r || document).querySelector(s);
 
 function reset() {
+  if (typeof echtStop === 'function') echtStop();
   W.q = []; W.vt = 0; W.P.clear(); W.logs = []; W.phones = [];
   W.st = { handovers: 0, hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 };
   W.skew = 0; W.board = { bus: [], markt: [], park: [] }; W.blocklist = new Set(); W.blver = 0; W.holds = []; W.game = null; W.holder = {}; W.threadAt = {}; W.wait = { bus: [], markt: [], park: [] };
@@ -41,7 +43,9 @@ function labDraw() {
   const L = $('#lab'), ph = W.phones;
   const seg = (items, cur, act) => items.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-l="${act}" data-v="${v}">${l}</button>`).join('');
   const hum = [LAB.mara, LAB.lea].filter(Boolean);
-  L.innerHTML = `<h1>WiFiDating Labor</h1><div class="hint">Simulation ohne Funk: Ablauf und Gefühl testen, bevor ihr real ins Café geht. Alles nur im Arbeitsspeicher.</div>
+  L.innerHTML = `<h1>WiFiDating Labor</h1>${typeof Huelle !== 'undefined' ? '<div class="lrow"><a href="../index.html" style="color:var(--blue)">← Zurück zur Startseite</a></div>' : ''}
+<div class="lrow">${seg([['sim', '🧪 Simulation'], ['echt', '📡 Echt']], ECHT.on ? 'echt' : 'sim', 'modus')}</div>
+<div class="hint">${ECHT.on ? 'Echt-Modus: Radar und Chat kommen von echten Handys in der Nähe. Zone, Warteliste, Fadenhalter und Spiel sind noch Simulation. Zwei Handys mit der Hülle, auf beiden den Echt-Modus starten.' : (echtGibt() ? 'Simulation ohne Funk: Ablauf und Gefühl testen. Mit „Echt“ nutzt dieselbe Oberfläche den echten Funk.' : 'Simulation ohne Funk: Ablauf und Gefühl testen, bevor ihr real ins Café geht. „Echt“ geht nur in der Hülle (App) auf dem Handy.')}</div>
 <h3>Werkzeuge</h3><div class="lrow"><a href="messdaten.html" style="color:var(--blue)">Messdaten der Mess-App auswerten →</a></div><div class="lrow"><a href="../spiel/index.html" style="color:var(--blue)">🧵 Faden-Spiel Demo (2 Handys, QR) →</a></div>
 <h3>Szenario</h3><div class="lrow"><select id="scn">${Object.entries(SCEN).map(([k, v]) => `<option value="${k}" ${LAB.scn === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><button class="p" data-l="start">Starten</button></div>
 <h3>Zeit</h3><div class="lrow">${seg([[1, '1×'], [5, '5×'], [20, '20×']], W.speed, 'speed')}<button class="${W.paused ? 'on' : ''}" data-l="pause">${W.paused ? '▶ Weiter' : '⏸ Pause'}</button></div>
@@ -107,6 +111,7 @@ W.onTick = () => { if (!W.tk || W.vt - W.tk > 900) { W.tk = W.vt; tickLab(); } }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-l]'); if (!b) return;
   const a = b.dataset.l, id = b.dataset.id, v = b.dataset.v;
+  if (a === 'modus') { if (v === 'echt') { if (!echtGibt()) { alert('Echt geht nur in der Hülle (App) auf dem Handy.'); return; } echtStart(); } else { LAB.scn = $('#scn') ? $('#scn').value : 'ruhig'; reset(); } return; }
   if (a === 'start') { LAB.scn = $('#scn').value; reset(); return; }
   if (a === 'speed') { W.speed = +v; labDraw(); return; }
   if (a === 'pause') { W.paused = !W.paused; labDraw(); return; }
@@ -165,3 +170,4 @@ let lastSec = 0;
 setInterval(() => { const n = performance.now(); W.step(Math.min(500, n - last)); last = n;
   if (n - lastSec > 1000) { lastSec = n; for (const h of humans()) if (h.phone && (h.phone.screen === 'join' || h.phone.waitShown)) h.phone.render(); } }, 100);
 reset();
+if (new URLSearchParams(location.search).get('modus') === 'echt' && echtGibt()) { echtStart(); if (window.innerWidth < 700) { const f = W.phones[0] && W.phones[0].wrap.querySelector('.pfs'); if (f) f.click(); } }

@@ -1,7 +1,7 @@
 {
- "version": "0.0.4",
+ "version": "0.0.5",
  "stand": "2026-12-12",
- "notiz": "Neu: echter Chat über Wi-Fi Direct (braucht Hülle 0.2.0). Radar, Simulation, Faden-Spiel.",
+ "notiz": "Neu: Simulation und Echt mit derselben Oberfläche (Schalter), Zurück-Wege überall.",
  "files": [
   {
    "p": "chat/index.html",
@@ -10,23 +10,28 @@
   },
   {
    "p": "index.html",
-   "sha": "436a3d690730bbdb33f5c10fde01042db7996be97c92c10680eb90b0bc5b4998",
-   "n": 2190
+   "sha": "c8e0f5e995b87d1b9e9649763a43376f1b0b7bafde0497634dd46f4990077404",
+   "n": 2371
+  },
+  {
+   "p": "labor/echt.js",
+   "sha": "5309505b6ac7d89ac40518734a8cfcada3a8f280e38c5ceb38c8a413f9f9b58f",
+   "n": 5060
   },
   {
    "p": "labor/index.html",
-   "sha": "dc7fda558e4f76924c9c71cd108633a0d063ec041ae363e4ea398870bd828dff",
-   "n": 502
+   "sha": "6c92fa7b9afba06d5791d522d179e66470bf925321b794483ac3d27d1892311e",
+   "n": 534
   },
   {
    "p": "labor/lab.js",
-   "sha": "c96a8b42c46ae32a4fa404e4eeed94c08ce14ca618b3d3e54c8f7a67441fe0f7",
-   "n": 17896
+   "sha": "09715fc6c117db69aa3eb9445c14d5f29485e36890568443b1a6971914f49c27",
+   "n": 19095
   },
   {
    "p": "labor/labor.css",
-   "sha": "3fd87d4bdb3851be89a9483a8cfe17c9b0ab2c719c443cb860ea185955b061cf",
-   "n": 9722
+   "sha": "ddaa2e1cad208233470bec1f0955f4072098742247ed3fa6bd09fe599dd4f817",
+   "n": 9961
   },
   {
    "p": "labor/messdaten.html",
@@ -35,8 +40,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "2985f0eb7c98c4cd64adb6dae0e38e6610b77eb6505135e264043525ed9b5110",
-   "n": 73239
+   "sha": "ae4fc96452ce4791f92ebca61c68acc5167341610ecce4771a1d65a4644f71ca",
+   "n": 73288
   },
   {
    "p": "labor/spiel.js",
@@ -55,8 +60,8 @@
   },
   {
    "p": "spiel/index.html",
-   "sha": "c31cbda4cf4dc3f30375b1bee98c754d6e38c5df208f49cafedf69115059d099",
-   "n": 23748
+   "sha": "fdf37e294582c353695e310c761342c89dade33f455e706b5afa783d3960fe9c",
+   "n": 23705
   },
   {
    "p": "spiel/lib/LIZENZEN.txt",
