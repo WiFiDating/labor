@@ -17,13 +17,18 @@ const RING = [62, 122, 182];
 const CAP = [3, 5, 7];
 
 const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|es|de|io|me|app|ly|co|info|xyz|link)\b)/i;
+function fitFull() { document.documentElement.style.setProperty('--sf', Math.min(window.innerWidth / 390, window.innerHeight / 844).toFixed(3)); }
+window.addEventListener('resize', fitFull);
 class Phone {
   constructor(p, mount) {
     this.p = p; p.phone = this; this.screen = 'join'; this.tab = 'radar'; this.sel = null; this.chatWith = null; this.built = null; this.dismissed = new Set(); this.zid = p.zone || 'bus'; this.seenGreets = new Set(); this.gDraft = ''; this.sup = []; this.draft = null; this.prop = { name: '', kind: 'Café', win: '', note: '' };
     this.wrap = document.createElement('div'); this.wrap.className = 'pw';
-    this.wrap.innerHTML = `<div class="pwl">${esc(p.name)} (${p.human === 1 ? 'dein Handy' : 'zweites Handy'})</div><div class="phone"><div class="body"></div><div class="toasts"></div><div class="ov"></div></div>`;
+    this.wrap.innerHTML = `<div class="pwl">${esc(p.name)} (${p.human === 1 ? 'dein Handy' : 'zweites Handy'}) <button class="pfs" type="button" title="Vollbild">⛶ Vollbild</button></div><button class="pfx" type="button">✕ Vollbild beenden</button><div class="phone"><div class="body"></div><div class="toasts"></div><div class="ov"></div></div>`;
     mount.appendChild(this.wrap);
     this.root = this.wrap.querySelector('.phone'); this.body = this.root.querySelector('.body'); this.tz = this.root.querySelector('.toasts'); this.ovEl = this.root.querySelector('.ov');
+    const fs = on => { this.wrap.classList.toggle('full', on); document.documentElement.classList.toggle('hasfull', on); fitFull(); };
+    this.wrap.querySelector('.pfs').onclick = () => fs(true); this.wrap.querySelector('.pfx').onclick = () => fs(false);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && this.wrap.classList.contains('full')) fs(false); });
     this.root.addEventListener('click', e => { const a = e.target.closest('[data-act]'); if (a) this.act(a.dataset.act, a.dataset, a); });
     this.root.addEventListener('input', e => this.onInput(e));
     this.root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'msgIn') { e.preventDefault(); this.sendCur(); } });
