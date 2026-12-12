@@ -48,6 +48,7 @@ function gameInvite(from, to) {
   const c = chatOf(from, to); if (c.ended || !from.inZone || !to.inZone) return;
   W.game = { from: from.id, to: to.id, a: from.id, b: to.id, state: 'invite', round: 1, seed: Math.floor(Math.random() * 1e9), left: {} };
   W.L(`🧵 ${from.name} lädt ${to.name} zum Faden-Spiel ein (${from.name} ist Lotse, ${to.name} ist blind)`);
+  if (typeof gameNet === 'function' && !from.real) gameNet('invite', W.game);
   notify(to, `${from.name} lädt dich zum Faden-Spiel ein`, 'msg');
   redraw(from); redraw(to);
   if (to.bot) W.after(1500 + Math.random() * 2500, () => { if (W.game && W.game.state === 'invite' && W.game.to === to.id) { if (Math.random() < .85) gameAnswer(to, true); else { sendBotLine(to, from, 'Heute lieber nicht, aber danke 🙂'); gameAnswer(to, false); } } });
@@ -62,10 +63,12 @@ function gameAnswer(p, yes) {
   if (p.id === g.from || !yes) {   /* Zurückziehen oder Ablehnen: ohne Druck, ohne Begründung */
     W.L(`🧵 Faden-Spiel nicht gestartet (${p.id === g.from ? inviter.name + ' zieht zurück' : invitee.name + ' möchte gerade nicht'})`);
     const ph = [inviter, invitee].filter(x => x && !x.bot && x.phone);
+    if (!p.real && typeof gameNet === 'function') gameNet('no', g);
     W.game = null; ph.forEach(x => { if (x.phone.screen === 'spiel') { x.phone.screen = 'chat'; x.phone.built = null; } redraw(x); });
     if (p.id === g.to && inviter && inviter.phone) inviter.phone.toast(`${invitee.name} möchte gerade nicht. Kein Problem.`);
     return;
   }
+  if (!p.real && typeof gameNet === 'function') gameNet('yes', g);
   const mz = gMakeMaze(g.seed);
   Object.assign(g, { state: 'play', maze: mz, t0: performance.now(), tEnd: 0, bx: .5, by: .5, tx: null, ty: null, hist: [{ t: performance.now(), x: .5, y: .5 }], sent: 0, lastHist: 0, dir: [0, 0], hint: '', hintAt: 0, lastHintAt: 0, vx: 0, vy: 0, _px: null, _py: null, holeAt: 0, left: {} });
   W.L(`🧵 Faden-Spiel startet (Runde ${g.round}): ${W.P.get(g.a).name} ist Lotse, ${W.P.get(g.b).name} ist blind`);
@@ -77,6 +80,7 @@ function gameAgain(p) {
   const o = gOther(g, p); if (!o || !o.inZone) return;
   [g.a, g.b] = [g.b, g.a]; g.from = p.id; g.to = o.id; g.state = 'invite'; g.round++; g.seed = Math.floor(Math.random() * 1e9); g.left = {};
   W.L(`🧵 ${p.name} fragt nach einer neuen Runde (Rollen getauscht)`);
+  if (!p.real && typeof gameNet === 'function') gameNet('again', g);
   redraw(p); redraw(o);
   if (o.bot) W.after(1200 + Math.random() * 1500, () => { if (W.game && W.game.state === 'invite' && W.game.to === o.id) gameAnswer(o, Math.random() < .8); });
 }
@@ -84,9 +88,10 @@ function gameBack(p) {
   const g = W.game; if (!g) return;
   if (g.state === 'invite') return gameAnswer(p, false);
   const o = gOther(g, p); g.left[p.id] = true;
+  if (!p.real && typeof gameNet === 'function') gameNet('bye', g);
   if (g.state === 'play') { gameEnd(g, 'abort', p); }
   p.phone.screen = 'chat'; p.phone.chatWith = o.id; p.phone.built = null; p.phone.render();
-  if (g.left[g.from] && g.left[g.to] || (o && o.bot)) W.game = null;
+  if (g.left[g.from] && g.left[g.to] || (o && (o.bot || o.real))) W.game = null;
 }
 function gameAbort(p) {      /* Spieler hat die Zone verlassen */
   const g = W.game; if (!g || (p.id !== g.from && p.id !== g.to)) return;
@@ -103,8 +108,9 @@ function gamePhones() { const g = W.game; return g ? [W.P.get(g.a), W.P.get(g.b)
 function gameEnd(g, how, who) {
   if (g.state !== 'play') return;
   g.state = how === 'abort' ? 'done' : how; g.tEnd = performance.now();
+  if (how !== 'abort' && typeof gameNet === 'function') gameNet('end', g);
   const secs = ((g.tEnd - g.t0) / 1000), mmss = `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
-  const kb = (g.sent * GAME.BYTES / 1024).toFixed(1), lag = Math.round(W.cfg.lag != null ? W.cfg.lag : 15);
+  const kb = (g.sent * GAME.BYTES / 1024).toFixed(1), lag = Math.round(typeof ECHT !== 'undefined' && ECHT.on ? (ECHT.rtt || 0) : (W.cfg.lag != null ? W.cfg.lag : 15));
   if (how === 'abort') { W.L(`🧵 Faden-Spiel abgebrochen von ${who.name} nach ${mmss}`); return; }
   g.mmss = mmss; g.kb = kb;
   const txt = how === 'won' ? `Geschafft in ${mmss}` : `Faden gerissen nach ${mmss}`;
@@ -132,6 +138,7 @@ function gameLoop() {
 }
 function gameStep(g, dt, now) {
   const b = W.P.get(g.b), a = W.P.get(g.a); if (!a || !b) return;
+  if (b.real) return;                                /* Echt: Der Blinde ist auf dem anderen Handy, Positionen kommen per Funk */
   let speed = 0, tx = null, ty = null;
   if (!b.bot) {
     const t = b.phone && b.phone._gt; if (t) { tx = t.x; ty = t.y; speed = 5; }
@@ -151,7 +158,7 @@ function gameStep(g, dt, now) {
     }
   }
   g.vx = (g.bx - (g._px == null ? g.bx : g._px)); g.vy = (g.by - (g._py == null ? g.by : g._py)); g._px = g.bx; g._py = g.by;
-  if (now - g.lastHist >= 1000 / GAME.HZ) { g.hist.push({ t: now, x: g.bx, y: g.by }); g.sent++; g.lastHist = now; if (g.hist.length > 4000) g.hist.splice(0, 1000); }
+  if (now - g.lastHist >= 1000 / GAME.HZ) { g.hist.push({ t: now, x: g.bx, y: g.by }); g.sent++; g.lastHist = now; if (g.hist.length > 4000) g.hist.splice(0, 1000); if (typeof gameNet === 'function') gameNet('pos', g); }
   if (Math.hypot(g.bx - (GAME.cols - .5), g.by - (GAME.rows - .5)) < .3) { gameEnd(g, 'won'); return; }
   if (a.bot && now - g.lastHintAt > 900) { g.lastHintAt = now; gBotHint(g, a); }
 }
@@ -178,7 +185,7 @@ function spielBuild(ph) {
 <div class="col" style="padding:0 16px 16px;gap:10px;flex:1">
 <span class="sub" style="font-weight:400">${bar}</span>
 <div style="position:relative"><canvas id="gCv" width="600" height="720" style="width:100%;aspect-ratio:5/6;border-radius:16px;touch-action:none;display:block;background:#05050f"></canvas><div id="gRes" style="position:absolute;inset:0"></div></div>${cmds}
-<span class="sub" style="font-weight:400;font-size:calc(12px*var(--fs,1))">Prototyp: In echt sprecht ihr miteinander. Hier im Labor rufst du dem anderen Handy selbst zu.</span></div>`;
+<span class="sub" style="font-weight:400;font-size:calc(12px*var(--fs,1))">${typeof ECHT !== 'undefined' && ECHT.on ? 'Ihr sitzt nebeneinander: sprecht miteinander. Die Positionen laufen per Wi-Fi Direct.' : 'Prototyp: In echt sprecht ihr miteinander. Hier im Labor rufst du dem anderen Handy selbst zu.'}</span></div>`;
 }
 function spielAttach(ph) {
   const cv = ph.body.querySelector('#gCv'); if (!cv) return;
@@ -193,7 +200,7 @@ function spielAttach(ph) {
 function spielFrame(ph, now) {
   const g = W.game, cv = ph.body.querySelector('#gCv'); if (!g || !cv) return;
   const p = ph.p, role = p.id === g.a ? 'lotse' : 'blind', ctx = cv.getContext('2d'), S = cv.width / GAME.cols;
-  const lag = W.cfg.lag != null ? W.cfg.lag : 15;
+  const lag = typeof ECHT !== 'undefined' && ECHT.on ? 0 : (W.cfg.lag != null ? W.cfg.lag : 15);
   const hole = g.holeAt && now < g.holeAt + 1000;
   const viewT = role === 'lotse' ? (hole ? g.holeAt - lag : now - lag) : now;
   let phase = g.state;
@@ -222,7 +229,7 @@ function spielFrame(ph, now) {
     if (!ph._gt && phase === 'play' && now - g.t0 < 6000) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `${S * .17}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('Finger auf den Bildschirm und ziehen', cv.width / 2, S * .3); }
   }
   const secs = ((g.tEnd && phase !== 'play' ? g.tEnd : now) - g.t0) / 1000;
-  const info = ph.body.querySelector('#gInfo'); if (info) info.textContent = `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} · Funk ${Math.round(lag)} ms`;
+  const info = ph.body.querySelector('#gInfo'); if (info) info.textContent = `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')} · Funk ${Math.round(typeof ECHT !== 'undefined' && ECHT.on ? (ECHT.rtt || 0) : lag)} ms`;
 }
 function spielOverlay(ph, phase, role) {
   const g = W.game, ov = ph.body.querySelector('#gRes'); if (!ov) return;
