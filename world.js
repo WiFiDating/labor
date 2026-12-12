@@ -45,7 +45,7 @@ const W = {
   vt: 0, skew: 0, speed: 1, paused: false, q: [], qid: 0, P: new Map(), phones: [], logs: [],
   clock: { day: 'Fr', h: 19.5 }, holds: [], android: 13, internet: true, zoneAge: 0, board: { bus: [], markt: [], park: [] }, blocklist: new Set(), blver: 0, holder: {}, threadAt: {}, wait: { bus: [], markt: [], park: [] },
   st: { handovers: 0, hearts: 0, matches: 0, fails: 0, aborts: 0, replies: [], joins: 0, greets: 0, reports: 0, relays: 0, evaded: 0, dropped: 0 },
-  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true, holdLost: 120000, holdMax: 3, offerMs: 120000, threadWait: 30000 },
+  cfg: { zoneMax: 12, flux: 'aus', proactive: true, flaky: false, botGreets: true, lonely: true, holdLost: 120000, holdMax: 3, offerMs: 120000, threadWait: 30000, lag: 15 },
   after(ms, fn) { const e = { t: W.vt + ms, fn, id: ++W.qid }; W.q.push(e); return e; },
   step(dt) {
     if (W.paused) return;
@@ -256,6 +256,7 @@ function leaveZone(p, why, lost) {
     else electHolder(p.zone, `${p.name} hat sich abgemeldet`);
   }
   pump(p.zone);
+  if (typeof gameAbort === 'function') gameAbort(p);
   redraw(p);
 }
 

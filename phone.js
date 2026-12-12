@@ -50,6 +50,9 @@ class Phone {
     } else if (sc === 'chat') {
       if (this.built !== 'chat' || this.builtWith !== this.chatWith) { this.body.innerHTML = this.chatBuild(); this.built = 'chat'; this.builtWith = this.chatWith; }
       this.chatRefresh();
+    } else if (sc === 'spiel') {
+      if (this.built !== 'spiel') { this.body.innerHTML = spielBuild(this); this.built = 'spiel'; spielAttach(this); this._gkey = null; }
+      spielFrame(this, performance.now());
     } else if (sc === 'profile') {
       if (this.built !== 'profile') { this.body.innerHTML = this.profileHtml(); this.built = 'profile'; }
     } else {
@@ -373,7 +376,7 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
     const o = this.other(this.chatWith) || { name: '?', age: '', av: 0 };
     return `<div class="row" style="padding:28px 20px 12px;border-bottom:1px solid var(--line2)"><button class="ib" data-act="chatback" aria-label="Zurück">${I.back}</button>${avatar(o.av, 44)}<div class="col" style="flex:1"><span style="font-size:calc(18px*var(--fs,1));line-height:calc(22px*var(--fs,1));font-weight:700">${esc(o.name)}, ${esc(o.age)}</span><span class="sub" id="chSt" style="display:flex;align-items:center;gap:6px"></span></div><button class="chip" style="height:36px;padding:0 12px;font-size:calc(13px*var(--fs,1))" data-act="cblock">Blockieren</button></div>
 <div class="msgs" id="chMsgs"></div>
-<div class="col" style="padding:12px 20px 20px;background:var(--deep);border-top:1px solid var(--line2);gap:10px" id="chFoot"><div class="row" style="gap:8px" id="chChips"><button class="chip" data-act="quick" data-q="Wie ist dein Tag?">Wie ist dein Tag?</button><button class="chip" data-act="quick" data-q="Kaffee zusammen?">Kaffee zusammen?</button></div><div class="row" style="gap:8px"><input class="tx" id="msgIn" style="border-radius:22px;height:44px;flex:1;min-width:0" placeholder="Nachricht schreiben" aria-label="Nachricht schreiben" autocomplete="off"><button class="ib" style="background:var(--grad);border:0;color:var(--bg)" data-act="send" aria-label="Senden">${I.up}</button></div><span class="small" style="text-align:center;line-height:calc(16px*var(--fs,1))" id="chNote">Direkt von Handy zu Handy. Der Chat bleibt auf euren Geräten.</span></div>`;
+<div class="col" style="padding:12px 20px 20px;background:var(--deep);border-top:1px solid var(--line2);gap:10px" id="chFoot"><div class="row" style="gap:8px" id="chChips"><button class="chip" data-act="quick" data-q="Wie ist dein Tag?">Wie ist dein Tag?</button><button class="chip" data-act="quick" data-q="Kaffee zusammen?">Kaffee zusammen?</button><button class="chip" data-act="gameinvite">🧵 Faden-Spiel</button></div><div class="row" style="gap:8px"><input class="tx" id="msgIn" style="border-radius:22px;height:44px;flex:1;min-width:0" placeholder="Nachricht schreiben" aria-label="Nachricht schreiben" autocomplete="off"><button class="ib" style="background:var(--grad);border:0;color:var(--bg)" data-act="send" aria-label="Senden">${I.up}</button></div><span class="small" style="text-align:center;line-height:calc(16px*var(--fs,1))" id="chNote">Direkt von Handy zu Handy. Der Chat bleibt auf euren Geräten.</span></div>`;
   }
   chatRefresh() {
     const p = this.p, o = this.other(this.chatWith), c = o && p.chats.get(o.id);
@@ -384,10 +387,11 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
     this.body.querySelector('#chSt').innerHTML = ended || gone ? '<span style="color:#ff8a8a">Hat die Zone verlassen</span>' : weak ? `<span style="color:#ff8a8a">Verbindung schwach / weg</span>` : `${I.wifi('#6fd0ff', 14)}In der Zone`;
     let h = '<span class="small" style="align-self:center;font-size:calc(13px*var(--fs,1))">Heute</span><div class="sysmsg">🛡 Schreib nichts Persönliches: keine Adresse, Telefonnummer oder Arbeitsstelle. Links sind im Chat gesperrt.</div>';
     c.msgs.forEach((m, i) => {
-      if (m.sys) { h += `<div class="sysmsg">${I.heart('#ff8fab', 16, true)}${esc(m.text)}</div>`; return; }
+      if (m.sys) { h += `<div class="sysmsg">${m.game ? '🧵 ' : I.heart('#ff8fab', 16, true)}${esc(m.text)}</div>`; return; }
       const st = m.mine ? (m.st === 'failed' ? `<span style="color:#ff8a8a">Nicht zugestellt · <a href="#" data-act="retry" data-i="${i}" style="color:#6fd0ff">Erneut senden</a></span>` : m.st === 'delivered' ? clk(m.t) + ', zugestellt' : clk(m.t) + ', sendet …') : clk(m.t);
       h += `<div class="col" style="align-self:${m.mine ? 'flex-end' : 'flex-start'};align-items:${m.mine ? 'flex-end' : 'flex-start'};gap:4px;max-width:280px"><div class="bub ${m.mine ? 'out' : 'in'}">${esc(m.text)}</div><span class="meta">${st}</span></div>`;
     });
+    h += gameChatCard(p, o);
     if (c.typing) h += `<span class="meta" style="align-self:flex-start">${esc(o.name)} schreibt …</span>`;
     if (ended) h += `<div class="sysmsg warn">${esc(o.name)} hat die Zone verlassen. Der Chat wird gelöscht, sobald du zurückgehst.</div>`;
     const near = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60;
@@ -410,6 +414,12 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
   act(a, d, el) {
     const p = this.p; const o = d.id && this.other(d.id);
     switch (a) {
+      case 'gameinvite': gameInvite(p, this.other(this.chatWith)); break;
+      case 'gameyes': gameAnswer(p, true); break;
+      case 'gameno': gameAnswer(p, false); break;
+      case 'gameagain': gameAgain(p); break;
+      case 'gameback': gameBack(p); break;
+      case 'gamecmd': gameCmd(p, d.d); break;
       case 'joinwait': joinWait(p, this.zid); this.built = null; break;
       case 'leavewait': leaveWait(p, this.zid); this.built = null; break;
       case 'handover': handHolder(p); break;
