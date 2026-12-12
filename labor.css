@@ -106,3 +106,5 @@ input::placeholder,textarea::placeholder{color:var(--sub)}
 .pw.full .phone{left:50%;top:50%;transform-origin:center;transform:translate(-50%,-50%) scale(var(--sf,1));outline:0;border-radius:0}
 .pw.full .pfx{display:block;position:fixed;top:6px;right:6px;z-index:101;background:rgba(0,0,0,.6);color:#fff;border:1px solid var(--line3);border-radius:14px;padding:4px 10px;font-size:12px}
 html.hasfull,html.hasfull body{overflow:hidden;overscroll-behavior:none}
+.pfh{display:none}
+.huelle .pw.full .pfh{display:block;position:fixed;top:6px;left:6px;z-index:101;background:rgba(0,0,0,.6);color:#fff;border:1px solid var(--line3);border-radius:14px;padding:4px 10px;font-size:12px;text-decoration:none}

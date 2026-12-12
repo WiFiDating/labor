@@ -14,10 +14,12 @@ a.k.off{opacity:.5;pointer-events:none}
 </style></head><body>
 <h1>WiFiDating <span style="background:var(--grad);-webkit-background-clip:text;color:transparent">Vorab</span></h1>
 <p class="sub">Testversion. Die Funktionen unten kommen als Paket von GitHub und laufen lokal auf deinem Handy.</p>
-<a class="k" href="spiel/index.html"><b>🧵 Faden-Spiel</b><span>Zu zweit nebeneinander. Verbindet zwei Handys im selben WLAN per QR-Code.</span></a>
-<a class="k" href="radar/index.html"><b>📡 Radar (echt, BLE)</b><span>Findet echte Leute in der Nähe. Braucht Hülle 0.1.0 und Bluetooth.</span></a>
-<a class="k" href="chat/index.html"><b>💬 Chat (echt, Wi-Fi Direct)</b><span>Zwei Handys schreiben direkt, ohne Internet. Braucht Hülle 0.2.0 und den Radar.</span></a>
-<a class="k" href="labor/index.html"><b>📡 Radar · 💬 Chat · Zone</b><span>Die App mit simulierten Personen zum Ausprobieren. Die echte Funk-Anbindung (Wi-Fi Direct, BLE) folgt.</span></a>
+<a class="k" href="labor/index.html"><b>🧪 Simulation</b><span>Die ganze App mit simulierten Personen: Radar, Zone, Chat, Spiel. Zum Üben und Feedback geben.</span></a>
+<a class="k" href="labor/index.html?modus=echt"><b>📡 Echt (zwei Handys)</b><span>Dieselbe Oberfläche, aber Radar und Chat kommen von echten Handys in der Nähe. Beide Handys: Hülle öffnen, hier tippen.</span></a>
+<a class="k" href="spiel/index.html"><b>🧵 Faden-Spiel</b><span>Zu zweit nebeneinander, Handys per QR-Code verbinden (selbes WLAN).</span></a>
+<h2 style="font-size:15px;color:var(--sub);margin:22px 4px 0">Technik-Tests</h2>
+<a class="k" href="radar/index.html"><b>📡 Radar pur</b><span>Nur die Funk-Liste mit Signalstärke.</span></a>
+<a class="k" href="chat/index.html"><b>💬 Chat pur</b><span>Nur Verbinden und Schreiben, ohne Oberfläche.</span></a>
 <div id="v"></div>
 <script>
 try{var i=JSON.parse(Huelle.info());document.getElementById('v').textContent='Hülle '+i.huelle+' · Paket '+i.paket+' · Kanal '+i.kanal;}catch(e){document.getElementById('v').textContent='Im Browser geöffnet (keine Hülle).';}
