@@ -9,6 +9,15 @@ meta = json.load(open(os.path.join(P, 'paket.json'), encoding='utf-8'))
 dst = os.path.join(P, 'spiel')
 shutil.rmtree(dst, ignore_errors=True)
 shutil.copytree(os.path.join(ROOT, 'spiel'), dst)
+# Labor-Simulation (Radar, Chat, Zone, Spiel) als Kopie im Paket; Google-Schrift entfernt (Hülle blockiert fremde Adressen)
+lab = os.path.join(P, 'labor'); shutil.rmtree(lab, ignore_errors=True); os.makedirs(lab)
+for f in ('world.js', 'phone.js', 'spiel.js', 'lab.js', 'labor.css', 'messdaten.html'):
+    t = open(os.path.join(ROOT, f), encoding='utf-8').read()
+    if f == 'lab.js': t = t.replace('href="spiel/index.html"', 'href="../spiel/index.html"')
+    open(os.path.join(lab, f), 'w', encoding='utf-8').write(t)
+h = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+h = '\n'.join(l for l in h.split('\n') if 'fonts.googleapis.com' not in l)
+open(os.path.join(lab, 'index.html'), 'w', encoding='utf-8').write(h)
 files = []
 for d, _, fs in os.walk(P):
     for f in sorted(fs):
