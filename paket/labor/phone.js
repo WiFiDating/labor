@@ -116,7 +116,7 @@ class Phone {
     const o = this.sel && this.other(this.sel);
     const sel = o && p.known.has(o.id) ? o : null;
     return `<div class="row" style="align-items:flex-start;justify-content:space-between;gap:16px"><div class="col" style="gap:4px"><span style="font-size:calc(15px*var(--fs,1));color:var(--sub)">Hallo ${esc(p.name || 'du')}</span><h1 style="max-width:270px">Wer ist gerade in deiner Zone?</h1></div><button class="ib" style="width:44px;height:44px;border:2px solid #3f3b94" data-act="tab" data-t="profil" aria-label="Dein Profil">${avatar(p.av, 36)}</button></div>
-<div class="card row" style="margin-top:16px;padding:12px 16px;gap:12px">${I.wifi(p.link ? '#6fd0ff' : '#ff8a8a', 22)}<div class="col"><span style="font-size:calc(16px*var(--fs,1));font-weight:500">WiFiDating-Zone</span><span class="sub">${zone}</span></div></div>
+<div class="card row" style="margin-top:16px;padding:12px 16px;gap:12px">${I.wifi(p.link ? '#6fd0ff' : '#ff8a8a', 22)}<div class="col"><span style="font-size:calc(16px*var(--fs,1));font-weight:500">WiFiDating-Zone</span><span class="sub">${zone}</span>${p.inZone ? `<span style="font-size:calc(14px*var(--fs,1));color:var(--blue)">📍 ${esc(zoneOf(p.zone).name)}</span>` : ''}</div></div>
 ${this.radioBanner()}<svg width="350" height="320" viewBox="20 0 350 320" role="img" aria-label="Radar" style="display:block;margin:4px -10px 0;width:370px"><defs><linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6f91"/><stop offset="1" stop-color="#6fd0ff"/></linearGradient></defs>${arcs}<circle cx="195" cy="298" r="20" fill="#ff6f91" opacity=".25"/><circle cx="195" cy="298" r="12" fill="#ff6f91"/>${dots}</svg>
 ${this.selCard(sel)}`;
   }
@@ -452,7 +452,11 @@ ${sec('Ein Satz über dich', `<textarea class="tx" id="pfSent" maxlength="80" ar
       case 'zrefresh': if (W.internet) { W.zoneAge = 0; W.L('🔄 Zonenliste aktualisiert (GitHub sieht die IP-Adresse)'); this.toast('Zonenliste ist aktuell.'); } else this.toast('Kein Internet – Zonenliste bleibt wie sie ist.', 'warn'); break;
       case 'permrow': { const k = d.k; if (p.perm[k] === 'granted') { p.perm[k] = 'denied'; W.L(`⚙ ${p.name}: ${k} widerrufen`, 'w'); this.toast('In den Systemeinstellungen widerrufen (simuliert).'); } else if (p.perm[k] === 'blocked') { this.toast('Android fragt nicht mehr. Bitte in den Systemeinstellungen erlauben.', 'warn'); p.perm[k] = 'granted'; } else { p.perm[k] = 'ask'; this.permSteps = [k]; this.permI = 0; this.permDlg = null; this.prevSettings = true; this.screen = 'perm'; this.built = null; } break; }
       case 'pickzone': this.zid = d.id; this.zNotice = ''; break;
-      case 'usezone': this.screen = p.inZone ? 'main' : 'join'; this.built = null; if (p.inZone) { this.tab = 'profil'; this.toast('Du bist in einer Zone. Zum Wechseln erst „Zone verlassen“.'); } break;
+      case 'usezone':
+        if (p.inZone && this.zid === p.zone) { this.screen = 'main'; this.tab = 'radar'; this.built = null; }                 /* gewählte Zone = aktuelle Zone: direkt zum Radar */
+        else if (p.inZone) { this.toast('Du bist in „' + zoneOf(p.zone).name + '“. Zum Wechseln erst „Zone verlassen“.'); }   /* bleibt auf der Karte, keine Sackgasse */
+        else { this.screen = 'join'; this.built = null; }
+        break;
       case 'gpost': { const g = postGreet(p, this.gDraft); if (g) { this.gDraft = ''; this.seenGreets.add(g.id); } else this.toast('Dein Gruß ist leer oder du hast hier schon einen.', 'warn'); break; }
       case 'greport': { const g = W.board[p.zone].find(x => x.id === d.id); if (g && reportGreet(p, g)) { this.makeDraft('Gruß melden', `Gruß-Kennung: ${g.id}\nZone: ${zoneOf(g.zone).name}\n(Es wird kein Profil und kein Standort angehängt.)`); this.toast('Meldung vorbereitet: E-Mail-Entwurf an das Support-Profil.'); } break; }
       case 'prkind': this.prop.kind = d.v; { const sA = this.body.querySelector('.scroll'), top = sA.scrollTop; this.built = null; this.body.innerHTML = this.proposeHtml(); this.body.querySelector('.scroll').scrollTop = top; this.built = 'propose'; this.draftRefresh(); } return;
