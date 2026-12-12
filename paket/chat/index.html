@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chat</title>
+<style>
+:root{--bg:#11143a;--card:#1b1f4d;--deep:#0c0f2d;--line:#34388a;--txt:#f4f5ff;--sub:#a8aedb;--blue:#6fd0ff;--grad:linear-gradient(135deg,#ff8fab,#6fd0ff)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+main{padding:22px 16px 20px;flex:1;display:flex;flex-direction:column}
+h1{margin:0 0 4px;font-size:25px}.sub{color:var(--sub);font-size:15px}
+.btn{display:block;width:100%;min-height:50px;border:0;border-radius:25px;background:var(--grad);color:#11143a;font-weight:700;font-size:16px;margin:10px 0}
+.btn.g{background:transparent;color:var(--txt);border:1.5px solid var(--line)}
+.p{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:10px 0}
+.av{font-size:30px;width:44px;text-align:center}.mt{color:var(--sub);font-size:13px}
+#msgs{flex:1;display:flex;flex-direction:column;gap:8px;overflow:auto;margin:10px 0;min-height:200px}
+.m{max-width:80%;padding:9px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);word-wrap:break-word}
+.m.me{align-self:flex-end;background:#2a2e70}
+.hint{font-size:13px;color:var(--sub);border-left:3px solid var(--line);padding-left:10px;margin:8px 0}
+form{display:flex;gap:8px}
+input{flex:1;min-height:48px;border-radius:24px;border:1px solid var(--line);background:var(--deep);color:var(--txt);padding:0 16px;font-size:16px}
+form button{min-width:70px;border:0;border-radius:24px;background:var(--grad);font-weight:700;color:#11143a}
+.hide{display:none!important}a{color:var(--blue)}
+</style></head><body><main>
+<h1>💬 Chat</h1>
+<div id="st" class="sub"></div>
+
+<section id="wahl">
+  <p class="sub">Starte zuerst den <a href="../radar/index.html">Radar</a>. Wer hier ein 📶 hat, ist per Wi-Fi Direct erreichbar. Tippe auf die Person, die andere Person bestätigt auf ihrem Handy die Einladung.</p>
+  <div id="list"></div>
+</section>
+
+<section id="chat" class="hide" style="flex:1;display:flex;flex-direction:column">
+  <div id="msgs"></div>
+  <div class="hint">🛡 Schreib nichts Persönliches (Nachname, Adresse, Telefon, Links), bevor du die Person kennst. Links werden blockiert.</div>
+  <form id="f"><input id="in" maxlength="500" placeholder="Nachricht" autocomplete="off"><button>Senden</button></form>
+  <button class="btn g" id="bye">Trennen</button>
+</section>
+<p class="sub"><a href="../index.html">← Start</a></p>
+<script>
+const EM=['🦊','🐙','🦉','🐳','🦄','🐝','🐸','🦋','🐧','🐢','🦔','🐼','🦒','🐬','🦜','🐞'];
+const $=s=>document.querySelector(s), em=id=>EM[parseInt(id.slice(0,2),16)%EM.length];
+const LINK=/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|de|net|org|io|es|app|me|ly)\b)/i;
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let was='';
+function add(t,me){const d=document.createElement('div');d.className='m'+(me?' me':'');d.innerHTML=esc(t);$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9}
+function tick(){
+  if(typeof Funk==='undefined'){$('#st').textContent='Der Chat läuft nur in der Hülle (App).';return}
+  const c=JSON.parse(Funk.chat()), s=JSON.parse(Funk.status());
+  const v=c.zustand==='verbunden';
+  $('#wahl').classList.toggle('hide',v);$('#chat').classList.toggle('hide',!v);
+  $('#st').textContent=v?('Verbunden mit '+em(c.mit||'00')+' '+c.mit):(c.zustand==='verbinde'?'Verbinde … '+c.meldung:(s.zustand!=='laeuft'?'Radar ist aus. Starte ihn zuerst.':(c.meldung||'Bereit.')));
+  if(v!==(was==='v')){ if(v)$('#msgs').innerHTML=''; was=v?'v':''; }
+  if(!v){const l=JSON.parse(Funk.peers()).filter(p=>p.art==='app');
+    $('#list').innerHTML=l.length?l.map(p=>`<div class="p" data-id="${p.id}"><div class="av">${em(p.id)}</div><div><b>Jemand in der Nähe</b> · ${p.nah}<div class="mt">${p.funk?'📶 per Wi-Fi Direct erreichbar':'noch nicht per Wi-Fi Direct gefunden …'} · ${p.id}</div></div></div>`).join(''):'<p class="sub">Niemand in der Nähe gefunden.</p>';
+    document.querySelectorAll('.p').forEach(e=>e.onclick=()=>Funk.verbinde(e.dataset.id));}
+  else JSON.parse(Funk.inbox()).forEach(m=>add(m.text,false));
+}
+$('#f').onsubmit=e=>{e.preventDefault();const t=$('#in').value.trim();if(!t)return;
+  if(LINK.test(t)){alert('Links sind im Chat blockiert.');return}
+  if(Funk.senden(t)){add(t,true);$('#in').value=''}};
+$('#bye').onclick=()=>Funk.trennen();
+tick();setInterval(tick,700);
+</script></main></body></html>
