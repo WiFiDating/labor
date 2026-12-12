@@ -1,12 +1,17 @@
 {
- "version": "0.0.3",
+ "version": "0.0.4",
  "stand": "2026-12-12",
- "notiz": "Neu: echter Radar über BLE (braucht Hülle 0.1.0). Dazu Simulation und Faden-Spiel.",
+ "notiz": "Neu: echter Chat über Wi-Fi Direct (braucht Hülle 0.2.0). Radar, Simulation, Faden-Spiel.",
  "files": [
   {
+   "p": "chat/index.html",
+   "sha": "6f546e70eb781c9aec138bacce42a6d8f877c9e42975f52f948a05f264c03596",
+   "n": 4666
+  },
+  {
    "p": "index.html",
-   "sha": "2c0b344a05d77e38cad6635b4254929045264156236d8469088ea08d0baf5769",
-   "n": 2019
+   "sha": "436a3d690730bbdb33f5c10fde01042db7996be97c92c10680eb90b0bc5b4998",
+   "n": 2190
   },
   {
    "p": "labor/index.html",
