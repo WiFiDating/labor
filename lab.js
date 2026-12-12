@@ -42,7 +42,7 @@ function labDraw() {
   const seg = (items, cur, act) => items.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-l="${act}" data-v="${v}">${l}</button>`).join('');
   const hum = [LAB.mara, LAB.lea].filter(Boolean);
   L.innerHTML = `<h1>WiFiDating Labor</h1><div class="hint">Simulation ohne Funk: Ablauf und Gefühl testen, bevor ihr real ins Café geht. Alles nur im Arbeitsspeicher.</div>
-<h3>Werkzeuge</h3><div class="lrow"><a href="messdaten.html" style="color:var(--blue)">Messdaten der Mess-App auswerten →</a></div>
+<h3>Werkzeuge</h3><div class="lrow"><a href="messdaten.html" style="color:var(--blue)">Messdaten der Mess-App auswerten →</a></div><div class="lrow"><a href="spiel/index.html" style="color:var(--blue)">🧵 Faden-Spiel Demo (2 Handys, QR) →</a></div>
 <h3>Szenario</h3><div class="lrow"><select id="scn">${Object.entries(SCEN).map(([k, v]) => `<option value="${k}" ${LAB.scn === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select><button class="p" data-l="start">Starten</button></div>
 <h3>Zeit</h3><div class="lrow">${seg([[1, '1×'], [5, '5×'], [20, '20×']], W.speed, 'speed')}<button class="${W.paused ? 'on' : ''}" data-l="pause">${W.paused ? '▶ Weiter' : '⏸ Pause'}</button></div>
 <h3>Zone</h3>

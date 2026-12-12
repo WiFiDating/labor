@@ -1,0 +1,4 @@
+Mitgelieferte Bibliotheken (laufen lokal, keine Anfragen an Dritte):
+
+qrcode.js  - qrcode-generator 1.4.4, (c) Kazuhiko Arase, MIT-Lizenz (http://www.opensource.org/licenses/mit-license.php)
+jsQR.js    - jsQR 1.4.0, (c) Cosmo Wolfe, Apache-Lizenz 2.0 (https://www.apache.org/licenses/LICENSE-2.0)

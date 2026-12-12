@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Faden-Spiel (Demo)</title>
+<style>
+:root{--bg:#11143a;--card:#1b1f4d;--deep:#0c0f2d;--line:#34388a;--txt:#f4f5ff;--sub:#a8aedb;--pink:#ff8fab;--blue:#6fd0ff;--red:#ff8a8a;--grad:linear-gradient(135deg,#ff8fab,#6fd0ff)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#080a22;color:var(--txt);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:17px;line-height:1.4}
+main{max-width:460px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 28px}
+h1{font-size:26px;margin:8px 0 4px}
+h2{font-size:19px;margin:0 0 6px}
+p{margin:0 0 10px}
+.sub{color:var(--sub);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:26px;background:var(--grad);color:#11143a;font-weight:700;font-size:17px;margin:10px 0;padding:0 18px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--txt);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:10px;align-items:center}
+textarea{width:100%;min-height:84px;background:var(--deep);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;font-family:ui-monospace,monospace}
+canvas{display:block;width:100%;border-radius:16px;background:#05050f}
+.qr{background:#fff;padding:10px;border-radius:14px;margin:8px auto;max-width:360px}
+.qr canvas{background:#fff;border-radius:0;image-rendering:pixelated}
+.hide{display:none!important}
+.note{font-size:14px;color:var(--sub);border-left:3px solid var(--line);padding-left:10px;margin:12px 0}
+.warn{color:var(--red)}
+#vid{width:100%;border-radius:16px;background:#000;max-height:50vh;object-fit:cover}
+#stage{position:relative}
+#ovl{position:absolute;inset:0;border-radius:16px;background:rgba(5,5,15,.84);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center}
+#ovl .t{font-size:24px;font-weight:700}
+a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main>
+
+<!-- Start -->
+<section id="home">
+  <h1>🧵 Faden-Spiel</h1>
+  <p class="sub">Für zwei Menschen, die nebeneinander sitzen. Einer lotst, der andere ist blind und führt einen leuchtenden Faden durch ein Labyrinth, nur mit Zurufen. Berührt der Faden eine Wand, reißt er.</p>
+  <div class="card">
+    <h2>So geht es</h2>
+    <p>1. Ihr braucht <b>zwei Handys im selben WLAN</b> (oder ein Handy macht einen Hotspot auf, das andere hängt sich dran).</p>
+    <p>2. Handy A tippt „Ich lade ein“ und zeigt einen QR-Code. Handy B scannt ihn und zeigt dann seinen Code, den A scannt.</p>
+    <p>3. Dann reden, lachen, spielen.</p>
+  </div>
+  <button class="btn" id="bHost">Ich lade ein (Handy A)</button>
+  <button class="btn ghost" id="bGuest">Ich bin eingeladen (Handy B)</button>
+  <div class="note"><b>Demo, nicht die App.</b> Die echte App verbindet Handys per Wi-Fi Direct und braucht kein Internet. Diese Demo läuft im Browser: Die Seite wird einmal geladen, danach laufen die Spieldaten direkt zwischen euren beiden Handys. Es wird nichts hochgeladen, kein Konto, keine Anmeldung. Die Kamera wird nur zum Scannen des QR-Codes genutzt und nichts davon gespeichert.</div>
+</section>
+
+<!-- Handy A: Einladung -->
+<section id="host" class="hide">
+  <h1>Handy A: Einladung</h1>
+  <div class="card" id="hStep1">
+    <h2>1. Code von A zeigen</h2>
+    <p class="sub">Handy B scannt diesen Code.</p>
+    <div class="qr"><canvas id="qrO"></canvas></div>
+    <p class="sub" id="hInfo">Code wird erstellt …</p>
+    <button class="btn ghost" id="hCopy">Code kopieren (falls Scannen nicht klappt)</button>
+  </div>
+  <div class="card">
+    <h2>2. Code von B scannen</h2>
+    <button class="btn" id="hScan">Kamera öffnen und B scannen</button>
+    <p class="sub">Oder Code von B hier einfügen:</p>
+    <textarea id="hPaste" placeholder="Code von B"></textarea>
+    <button class="btn ghost" id="hApply">Einfügen und verbinden</button>
+  </div>
+  <button class="btn ghost" data-back>Abbrechen</button>
+</section>
+
+<!-- Handy B: eingeladen -->
+<section id="guest" class="hide">
+  <h1>Handy B: eingeladen</h1>
+  <div class="card">
+    <h2>1. Code von A scannen</h2>
+    <button class="btn" id="gScan">Kamera öffnen und A scannen</button>
+    <p class="sub">Oder Code von A hier einfügen:</p>
+    <textarea id="gPaste" placeholder="Code von A"></textarea>
+    <button class="btn ghost" id="gApply">Einfügen</button>
+  </div>
+  <div class="card hide" id="gStep2">
+    <h2>2. Code von B zeigen</h2>
+    <p class="sub">Handy A scannt diesen Code. Danach geht es von selbst los.</p>
+    <div class="qr"><canvas id="qrA"></canvas></div>
+    <p class="sub" id="gInfo"></p>
+    <button class="btn ghost" id="gCopy">Code kopieren</button>
+  </div>
+  <button class="btn ghost" data-back>Abbrechen</button>
+</section>
+
+<!-- Scanner -->
+<section id="scan" class="hide">
+  <h1>QR-Code scannen</h1>
+  <video id="vid" playsinline muted></video>
+  <p class="sub" id="scanInfo">Halte die Kamera auf den Code des anderen Handys.</p>
+  <button class="btn ghost" id="scanStop">Abbrechen</button>
+</section>
+
+<!-- Spiel -->
+<section id="play" class="hide">
+  <div class="row"><b id="pRole" style="flex:1"></b><span class="sub" id="pInfo"></span></div>
+  <p class="sub" id="pHint" style="margin:4px 0 8px"></p>
+  <div id="stage"><canvas id="cv" width="600" height="720" style="touch-action:none;aspect-ratio:5/6;max-height:68vh;width:auto;max-width:100%;margin:0 auto"></canvas><div id="ovl" class="hide"></div></div>
+  <button class="btn ghost" id="pEnd" style="margin-top:12px">Spiel beenden</button>
+</section>
+
+<p class="sub" style="text-align:center;margin-top:18px">Teil des <a href="../">WiFiDating-Labors</a>. Dort kannst du die Simulation der App ausprobieren.</p>
+</main>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const show = id => { for (const s of document.querySelectorAll('main > section')) s.classList.toggle('hide', s.id !== id); window.scrollTo(0, 0); };
+
+/* ===================== Code-Austausch (QR oder Text) ===================== */
+const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pack(obj) {
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if (typeof CompressionStream === 'undefined') return 'r' + b64u(raw);
+  const cs = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return 'z' + b64u(new Uint8Array(await new Response(cs).arrayBuffer()));
+}
+async function unpack(txt) {
+  txt = txt.trim(); const k = txt[0], body = unb64u(txt.slice(1));
+  if (k === 'r') return JSON.parse(new TextDecoder().decode(body));
+  const ds = new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(new TextDecoder().decode(await new Response(ds).arrayBuffer()));
+}
+function drawQR(canvas, text) {
+  const qr = qrcode(0, 'L'); qr.addData(text, 'Byte'); qr.make();
+  const n = qr.getModuleCount(), css = Math.min(340, document.body.clientWidth - 70), px = Math.max(2, Math.floor(css * (window.devicePixelRatio || 1) / n));
+  canvas.width = canvas.height = n * px; canvas.style.width = canvas.style.height = css + 'px';
+  const c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, canvas.width, canvas.height); c.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) c.fillRect(x * px, y * px, px, px);
+  return { modules: n, px };
+}
+const gathered = pc => new Promise(res => {
+  if (pc.iceGatheringState === 'complete') return res();
+  const t = setTimeout(res, 4000);
+  pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+});
+
+/* Scanner */
+let stream = null, scanTimer = 0, scanCb = null, scanBack = 'home';
+async function startScan(cb, back) {
+  scanCb = cb; scanBack = back; show('scan');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  } catch (e) { $('#scanInfo').textContent = 'Kamera nicht erlaubt oder nicht vorhanden. Nutze stattdessen „Code kopieren“ und „Einfügen“.'; $('#scanInfo').classList.add('warn'); return; }
+  $('#scanInfo').classList.remove('warn'); $('#scanInfo').textContent = 'Halte die Kamera auf den Code des anderen Handys.';
+  const v = $('#vid'); v.srcObject = stream; await v.play().catch(() => {});
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  scanTimer = setInterval(() => {
+    if (!v.videoWidth) return; const sc = Math.min(1, 800 / v.videoWidth); cv.width = v.videoWidth * sc; cv.height = v.videoHeight * sc;
+    cx.drawImage(v, 0, 0, cv.width, cv.height); const im = cx.getImageData(0, 0, cv.width, cv.height);
+    const r = jsQR(im.data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+    if (r && r.data) { const cb2 = scanCb; stopScan(); cb2(r.data); }
+  }, 140);
+}
+function stopScan(goBack) { clearInterval(scanTimer); scanTimer = 0; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; scanCb = null; if (goBack) show(scanBack); }
+$('#scanStop').onclick = () => stopScan(true);
+
+/* ===================== Verbindung ===================== */
+let pc = null, ctl = null, pos = null, iAmHost = false;
+function newPC() {
+  pc = new RTCPeerConnection({ iceServers: [] });      /* keine Server: nur Verbindung im selben Netz */
+  pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState) && game.on) endGame('Verbindung weg'); };
+  return pc;
+}
+function wire() {
+  ctl.onopen = () => { if (iAmHost) { $('#hInfo').textContent = 'Verbunden!'; beginRound(true, Math.floor(Math.random() * 1e9)); send({ t: 'start', seed: game.seed, lotseIsSender: true }); } };
+  ctl.onmessage = e => onCtl(JSON.parse(e.data));
+  pos.binaryType = 'arraybuffer'; pos.onmessage = e => onPos(e.data);
+}
+const send = o => { if (ctl && ctl.readyState === 'open') ctl.send(JSON.stringify(o)); };
+
+async function hostStart() {
+  iAmHost = true; show('host'); $('#hInfo').textContent = 'Code wird erstellt …';
+  newPC(); ctl = pc.createDataChannel('ctl'); pos = pc.createDataChannel('pos', { ordered: false, maxRetransmits: 0 }); wire();
+  await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+  const txt = await pack({ t: 'o', s: pc.localDescription.sdp }); hostCode = txt;
+  const q = drawQR($('#qrO'), txt);
+  $('#hInfo').textContent = `Code bereit (${txt.length} Zeichen). Wenn B nicht scannen kann: Handy näher an B halten oder Helligkeit hoch stellen.`;
+}
+let hostCode = '', guestCode = '';
+async function hostApply(txt) {
+  try { const o = await unpack(txt); if (o.t !== 'a') throw 0; await pc.setRemoteDescription({ type: 'answer', sdp: o.s }); $('#hInfo').textContent = 'Verbinde …'; }
+  catch (e) { $('#hInfo').textContent = 'Der Code passt nicht. Scanne den Code von Handy B.'; }
+}
+async function guestApply(txt) {
+  try {
+    const o = await unpack(txt); if (o.t !== 'o') throw 0; iAmHost = false;
+    newPC(); pc.ondatachannel = e => { if (e.channel.label === 'ctl') ctl = e.channel; else pos = e.channel; if (ctl && pos) wire(); };
+    await pc.setRemoteDescription({ type: 'offer', sdp: o.s }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
+    guestCode = await pack({ t: 'a', s: pc.localDescription.sdp });
+    show('guest'); $('#gStep2').classList.remove('hide'); drawQR($('#qrA'), guestCode);
+    $('#gInfo').textContent = `Code bereit (${guestCode.length} Zeichen). Jetzt scannt Handy A diesen Code.`;
+  } catch (e) { show('guest'); alert('Der Code passt nicht. Scanne den Code von Handy A.'); }
+}
+$('#bHost').onclick = hostStart;
+$('#bGuest').onclick = () => show('guest');
+$('#hScan').onclick = () => startScan(t => { show('host'); hostApply(t); }, 'host');
+$('#gScan').onclick = () => startScan(t => guestApply(t), 'guest');
+$('#hApply').onclick = () => hostApply($('#hPaste').value);
+$('#gApply').onclick = () => guestApply($('#gPaste').value);
+const copy = (txt, btn) => { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { btn.textContent = 'Kopiert ✓'; }).catch(() => { prompt('Code kopieren:', txt); }); };
+$('#hCopy').onclick = e => copy(hostCode, e.target);
+$('#gCopy').onclick = e => copy(guestCode, e.target);
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { try { pc && pc.close(); } catch (e) {} pc = null; show('home'); });
+
+/* ===================== Spiel ===================== */
+const G = { cols: 5, rows: 6, T: 0.04, R: 0.075, HZ: 30 };
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function makeMaze(seed) {
+  const r = rng(seed), C = G.cols, R = G.rows, T = G.T;
+  const v = Array.from({ length: R }, () => Array(C).fill(true)), h = Array.from({ length: R }, () => Array(C).fill(true));
+  const seen = Array.from({ length: R }, () => Array(C).fill(false)); const st = [[0, 0]]; seen[0][0] = true;
+  while (st.length) {
+    const [x, y] = st[st.length - 1];
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy, dx, dy]).filter(([nx, ny]) => nx >= 0 && ny >= 0 && nx < C && ny < R && !seen[ny][nx]);
+    if (!nb.length) { st.pop(); continue; }
+    const [nx, ny, dx, dy] = nb[Math.floor(r() * nb.length)];
+    if (dx === 1) v[y][x] = false; else if (dx === -1) v[ny][nx] = false; else if (dy === 1) h[y][x] = false; else h[ny][nx] = false;
+    seen[ny][nx] = true; st.push([nx, ny]);
+  }
+  const rects = [[-T, -T, C + T, T], [-T, R - T, C + T, R + T], [-T, -T, T, R + T], [C - T, -T, C + T, R + T]];
+  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
+    if (x < C - 1 && v[y][x]) rects.push([x + 1 - T, y - T, x + 1 + T, y + 1 + T]);
+    if (y < R - 1 && h[y][x]) rects.push([x - T, y + 1 - T, x + 1 + T, y + 1 + T]);
+  }
+  return rects;
+}
+const hit = (rects, x, y) => rects.some(([x0, y0, x1, y1]) => { const cx = Math.max(x0, Math.min(x, x1)), cy = Math.max(y0, Math.min(y, y1)); return (x - cx) ** 2 + (y - cy) ** 2 < G.R ** 2; });
+
+const game = { on: false, lotse: false, seed: 0, rects: [], bx: .5, by: .5, tx: null, ty: null, t0: 0, tEnd: 0, state: 'idle', trail: [], sent: 0, recv: 0, lastSeq: -1, lost: 0, lastRecvAt: 0, seq: 0, rtt: [], pingN: 0, round: 0, wake: null };
+
+function beginRound(lotse, seed) {
+  Object.assign(game, { on: true, lotse, seed, rects: makeMaze(seed), bx: .5, by: .5, tx: null, ty: null, t0: performance.now(), tEnd: 0, state: 'play', trail: [{ x: .5, y: .5 }], sent: 0, recv: 0, lastSeq: -1, lost: 0, lastRecvAt: performance.now(), seq: 0, round: game.round + 1, ended: null });
+  show('play'); $('#ovl').classList.add('hide'); $('#ovl').innerHTML = '';
+  $('#pRole').innerHTML = lotse ? '🧭 Du bist der <b>Lotse</b>' : '🙈 Du bist <b>blind</b>';
+  $('#pHint').textContent = lotse ? 'Rufe dem anderen laut zu, wohin der Faden soll. Du siehst das Labyrinth, er nicht.' : 'Zieh den leuchtenden Punkt mit dem Finger. Der Lotse sagt dir, wohin. Wand berühren = Faden reißt.';
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(w => game.wake = w).catch(() => {}); } catch (e) {}
+  if (!loopOn) { loopOn = true; requestAnimationFrame(loop); setInterval(ping, 500); }
+}
+let loopOn = false, lastSend = 0, lastT = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
+  if (game.on && game.state === 'play' && !game.lotse) {
+    if (game.tx != null) {
+      let left = Math.min(5 * dt, Math.hypot(game.tx - game.bx, game.ty - game.by)); const d = Math.hypot(game.tx - game.bx, game.ty - game.by) || 1;
+      const ux = (game.tx - game.bx) / d, uy = (game.ty - game.by) / d;
+      while (left > 0) { const st = Math.min(.02, left); left -= st; const nx = game.bx + ux * st, ny = game.by + uy * st; if (hit(game.rects, nx, ny)) { finish('torn'); break; } game.bx = nx; game.by = ny; }
+    }
+    if (game.state === 'play' && now - lastSend >= 1000 / G.HZ && pos && pos.readyState === 'open') {
+      const b = new ArrayBuffer(16), dv = new DataView(b); dv.setUint32(0, game.seq++); dv.setFloat32(4, game.bx); dv.setFloat32(8, game.by); dv.setUint32(12, Math.round(now - game.t0));
+      pos.send(b); game.sent++; lastSend = now;
+    }
+    if (game.state === 'play' && Math.hypot(game.bx - (G.cols - .5), game.by - (G.rows - .5)) < .3) finish('won');
+  }
+  if (game.on) draw(now);
+  requestAnimationFrame(loop);
+}
+function finish(how) {      /* nur der Blinde entscheidet, der Lotse erfährt es per Nachricht */
+  if (game.state !== 'play') return; game.state = how; game.tEnd = performance.now();
+  if (how === 'torn' && navigator.vibrate) try { navigator.vibrate(150); } catch (e) {}
+  send({ t: 'end', how, ms: Math.round(game.tEnd - game.t0), sent: game.sent }); showResult();
+}
+function onPos(buf) {
+  const dv = new DataView(buf), seq = dv.getUint32(0), x = dv.getFloat32(4), y = dv.getFloat32(8);
+  if (game.lastSeq >= 0 && seq > game.lastSeq + 1) game.lost += seq - game.lastSeq - 1;
+  if (seq > game.lastSeq) { game.lastSeq = seq; game.bx = x; game.by = y; game.trail.push({ x, y }); } game.recv++; game.lastRecvAt = performance.now();
+}
+function onCtl(m) {
+  if (m.t === 'start') { game.round = game.round; beginRound(!m.lotseIsSender, m.seed); }
+  else if (m.t === 'end') { game.state = m.how; game.tEnd = performance.now(); game.sent = m.sent; game.ended = m.ms; showResult(); }
+  else if (m.t === 'ping') send({ t: 'pong', n: m.n, ts: m.ts });
+  else if (m.t === 'pong') { const r = performance.now() - m.ts; game.rtt.push(r); if (game.rtt.length > 600) game.rtt.shift(); game.lastRtt = r; }
+  else if (m.t === 'again') askAgain();
+  else if (m.t === 'yes') { const nl = !game.lotse, seed = Math.floor(Math.random() * 1e9); beginRound(nl, seed); send({ t: 'start', seed, lotseIsSender: nl }); }
+  else if (m.t === 'no') { $('#ovl').innerHTML = '<div class="t">Kein Problem 🙂</div><p class="sub">Die andere Person möchte gerade nicht noch eine Runde.</p><button class="btn ghost" id="bHome">Beenden</button>'; $('#bHome').onclick = leave; }
+  else if (m.t === 'bye') { endGame('Die andere Person hat das Spiel beendet.'); }
+}
+function ping() { if (ctl && ctl.readyState === 'open' && game.on) send({ t: 'ping', n: game.pingN++, ts: performance.now() }); }
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+
+function showResult() {
+  const ms = game.ended != null ? game.ended : Math.round(game.tEnd - game.t0), s = Math.floor(ms / 1000), mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const loss = (game.lotse && game.sent) ? Math.round(game.lost / game.sent * 100) : 0;
+  const rtt = game.rtt.length ? `Funkverzögerung Ø ${Math.round(avg(game.rtt))} ms, schlimmstenfalls ${Math.round(Math.max(...game.rtt))} ms.` : '';
+  const pk = game.lotse ? `Empfangene Positionen: ${game.recv} von ${game.sent}${loss ? ' (' + loss + ' % verloren)' : ''}.` : `Gesendete Positionen: ${game.sent} (${G.HZ} pro Sekunde, je 16 Byte, zusammen ${(game.sent * 16 / 1024).toFixed(1)} KB).`;
+  const o = $('#ovl'); o.classList.remove('hide');
+  o.innerHTML = `<div class="t">${game.state === 'won' ? '🎉 Geschafft in ' + mmss : '💥 Faden gerissen nach ' + mmss}</div><p class="sub">${rtt}<br>${pk}</p><button class="btn" id="bAgain">Nochmal mit getauschten Rollen</button><button class="btn ghost" id="bEnd">Beenden</button>`;
+  $('#bAgain').onclick = () => { send({ t: 'again' }); o.innerHTML = '<div class="t">Frage gesendet</div><p class="sub">Warte auf die andere Person.</p>'; };
+  $('#bEnd').onclick = leave;
+}
+function askAgain() {
+  const o = $('#ovl'); o.classList.remove('hide');
+  o.innerHTML = `<div class="t">🧵 Nochmal?</div><p class="sub">Die andere Person möchte eine neue Runde. Ihr tauscht die Rollen.</p><button class="btn" id="bYes">Mitspielen</button><button class="btn ghost" id="bNo">Nein danke</button>`;
+  $('#bYes').onclick = () => { send({ t: 'yes' }); };   /* die fragende Seite startet die Runde */
+  $('#bNo').onclick = () => { send({ t: 'no' }); showResult(); };
+}
+function leave() { send({ t: 'bye' }); endGame(''); }
+function endGame(msg) {
+  game.on = false; game.state = 'idle'; try { game.wake && game.wake.release(); } catch (e) {}
+  try { pc && pc.close(); } catch (e) {} pc = ctl = pos = null; show('home'); if (msg) alert(msg);
+}
+$('#pEnd').onclick = leave;
+
+/* Zeichnen */
+const cv = $('#cv'), ctx = cv.getContext('2d'); let pdown = false;
+const cell = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * G.cols, y: (e.clientY - r.top) / r.height * G.rows }; };
+cv.addEventListener('pointerdown', e => { if (!game.lotse) { cv.setPointerCapture(e.pointerId); const c = cell(e); game.tx = c.x; game.ty = c.y; pdown = true; } });
+cv.addEventListener('pointermove', e => { if (pdown && !game.lotse) { const c = cell(e); game.tx = c.x; game.ty = c.y; } });
+const up = () => { pdown = false; game.tx = null; game.ty = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+function draw(now) {
+  const S = cv.width / G.cols, x = game.bx, y = game.by;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const secs = ((game.state === 'play' ? now : game.tEnd) - game.t0) / 1000;
+  $('#pInfo').textContent = `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}` + (game.lastRtt != null ? ` · Funk ${Math.round(game.lastRtt)} ms` : '');
+  if (game.lotse) {
+    ctx.fillStyle = '#12122e'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#7f8cff';
+    for (const [x0, y0, x1, y1] of game.rects) ctx.fillRect(x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S);
+    ctx.font = `${S * .5}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏁', (G.cols - .5) * S, (G.rows - .5) * S);
+    ctx.strokeStyle = '#ff8fab'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.beginPath(); game.trail.forEach((q, k) => k ? ctx.lineTo(q.x * S, q.y * S) : ctx.moveTo(q.x * S, q.y * S)); ctx.stroke();
+    ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(x * S, y * S, G.R * S * 1.4, 0, 7); ctx.fill();
+    if (game.state === 'play' && now - game.lastRecvAt > 900) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#fff'; ctx.font = `${S * .22}px sans-serif`; ctx.fillText('📡 Funkloch …', cv.width / 2, cv.height / 2); }
+  } else {
+    ctx.fillStyle = '#05050f'; ctx.fillRect(0, 0, cv.width, cv.height);
+    const gr = ctx.createRadialGradient(x * S, y * S, 2, x * S, y * S, S * .55); gr.addColorStop(0, 'rgba(255,226,122,.55)'); gr.addColorStop(1, 'rgba(255,226,122,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(x * S, y * S, G.R * S * 1.4, 0, 7); ctx.fill();
+    if (game.state === 'torn') { ctx.fillStyle = 'rgba(255,60,80,.35)'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    if (!pdown && game.state === 'play' && now - game.t0 < 6000) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `${S * .17}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('Finger auf den Bildschirm und ziehen', cv.width / 2, S * .3); }
+  }
+}
+</script>
+</body>
+</html>
