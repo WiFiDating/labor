@@ -132,6 +132,7 @@ function canSee(v, o) {
   if (v === o || v.zone !== o.zone || !hasNearby(v) || !v.inZone || !v.link || (v.bg && !v.s.bgSearch) || !discoverable(o) || hides(v, o)) return false;
   const r = ringOf(dist(v, o));
   if (r < 0 || r > REACH[v.s.reach]) return false;
+  /* Geschlechtsfilter stillgelegt (13.12.2026): echte Profile geben kein Geschlecht mehr an. s.seeks bleibt 'Alle', Funktion steht für spätere Nutzung bereit. */
   if (!seeksOK(v.s.seeks, o)) return false;
   if (v.s.hideEmpty && isEmpty(o)) return false;
   return true;

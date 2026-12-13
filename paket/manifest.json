@@ -1,7 +1,7 @@
 {
- "version": "0.0.11",
+ "version": "0.0.12",
  "stand": "2026-12-13",
- "notiz": "Profil ohne Dating-Felder (Altersgruppe, Ich bin, Ich suche, Wonach ist dir), 18+-Hinweis beim ersten Start (Akt 1), Inkognito-Hinweis beim Satz über dich.",
+ "notiz": "Geschlechtsfilter (Interessiert an) stillgelegt, kein Schalter mehr in den Einstellungen.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "d446b42847de141f4427ee90213be6ec7cc7070df570441d08383d712c83111e",
-   "n": 73161
+   "sha": "b8c520fbc8af6006ff11703e2af32bb226aed679d8371a291819c8d50db295a0",
+   "n": 73037
   },
   {
    "p": "labor/spiel.js",
@@ -55,8 +55,8 @@
   },
   {
    "p": "labor/world.js",
-   "sha": "e7a9420825f8a1d22709f5569b9de354d6b67b74f4c8fbef7d46b74ce5a356ec",
-   "n": 37126
+   "sha": "64d1af6f8eb1eb07dcf4fb81c9cfa5eefd3eb8913ee2d27d75d6a7cbb2d28482",
+   "n": 37291
   },
   {
    "p": "radar/index.html",
