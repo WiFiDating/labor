@@ -50,6 +50,9 @@ const MAE_RULES = [
       return g ? ['Alles klar, wir rollen den Faden auf. Deine Grüße bleiben noch 48 Stunden hier, alles andere wird gelöscht. Komm gut nach Hause!', 'Faden aufgerollt. Deine Grüße bleiben noch 48 Stunden, alles andere ist gelöscht. Bis bald!']
         : ['Alles klar, wir rollen den Faden auf. Alles aus dieser Zone ist gelöscht. Komm gut nach Hause!', 'Faden aufgerollt, alles gelöscht. Bis zum nächsten Mal!']; },
     done: ph => { ph._m5 = true; } },
+  { id: 17, prio: 3, pose: '🧭', once: true, free: true,
+    when: ph => ph.screen === 'settings',
+    texts: () => ['Hier stellst du ein, wer dich sehen kann. Bei jedem ? erkläre ich dir den Schalter.'] },
   { id: 16, prio: 3, pose: '🤫', once: true, free: true,
     when: ph => !!ph._chatLeft && ph.screen === 'main',
     texts: () => ['Im Chat ziehe ich mich immer zurück. Was ihr schreibt, bleibt Handy zu Handy, ich lese nicht mit.'],
@@ -149,7 +152,8 @@ Phone.prototype._draw = function () { _mDraw.call(this); try { maeTick(this); ma
 const _mAct = Phone.prototype.act;
 Phone.prototype.act = function (a, d, el) {
   if (typeof a === 'string' && a.startsWith('mae')) {
-    if (a === 'maefab') { this._maeOpen = !this._maeOpen; if (!this._maeOpen && this._mae && !this._mae.pinned) { /* offene Meldung bleibt */ } if (this._mae && this._maeOpen) this._mae.pinned = true; maeLoad(this).streak = 0; maeRender(this); }
+    if (a === 'maehelp') { const k = d && d.k; const h = MAE_HELP[k]; if (h) { this._mae = { id: 0, pose: '🧭', text: maeTx(h.t) + (h.fake ? ' Der Schalter ist im Labor noch ohne Funktion und kommt mit der echten App.' : ''), btns: [], at: W.vt, pinned: false }; this._maeOpen = true; this._maeAt = Date.now(); maeRender(this); } }
+    else if (a === 'maefab') { this._maeOpen = !this._maeOpen; if (!this._maeOpen && this._mae && !this._mae.pinned) { /* offene Meldung bleibt */ } if (this._mae && this._maeOpen) this._mae.pinned = true; maeLoad(this).streak = 0; maeRender(this); }
     else if (a === 'maex') maeClose(this, 'wipe');
     else if (a === 'maenever') maeClose(this, 'never');
     else if (a === 'maebtn') { const b = this._mae && this._mae.btns[+d.i]; maeClose(this, 'btn'); if (b && b.run) b.run(this); }
@@ -227,3 +231,32 @@ function knDraw(ph) {
 }
 const _kDraw = Phone.prototype._draw;
 Phone.prototype._draw = function () { _kDraw.call(this); try { if (this._kn && this.root && !this.root.querySelector('.kn')) knShow(this); } catch (e) { console.error(e); } };
+
+
+/* ---------- Einstellungs-Hilfe: kleines "?" neben unklaren Schaltern (Akt 17) ----------
+   Der Maestro meldet sich dort nur auf Nachfrage. Ehrlich: Schalter ohne Funktion sagen das. */
+const MAE_HELP = {
+  'Nur in vertrauten Zonen': { t: 'Du wärst nur in Zonen sichtbar, die du selbst freigegeben hast.' },
+  'Sichtbarkeit pausieren': { t: 'Du bist kurz unsichtbar, bleibst aber in der Zone. Praktisch für eine Pause.' },
+  'Reichweite': { t: 'Das bestimmt nur, wie nah jemand sein muss, damit er auf deinem Radar erscheint. Die Funkreichweite deines Handys ändert sich dadurch nicht.' },
+  'Wechselnde Gerätekennung': { t: 'Dein Handy zeigt im Funk regelmäßig eine neue Zufallskennung. So kann dich niemand über längere Zeit wiedererkennen.' },
+  'Suche im Hintergrund': { t: 'Die App sucht auch bei geschlossenem Bildschirm weiter. Das kostet mehr Akku.' },
+  'Suchintervall': { t: 'Wie oft nach Menschen gesucht wird. Seltener spart Akku, findet aber später.' },
+  'Details erst nach gegenseitigem Herz': { t: 'Bis ihr euch beide ein Herz gegeben habt, sieht die andere Person nur Avatar, Name und Altersgruppe.' },
+  'Ich möchte die Liste nicht halten': { t: 'Ein Handy je Zone hält die Liste der Zone (Fadenhalter). Mit diesem Schalter übernimmst du das nicht.' },
+  'Nur Wi-Fi Direct': { t: 'Das Handy verbindet sich direkt mit anderen Handys, ohne Router und ohne Internet.' },
+  'Chats automatisch löschen': { t: 'Nachrichten verschwinden nach 7 Tagen von diesem Handy.' },
+  'App-Sperre': { t: 'Die App fragt beim Öffnen nach Fingerabdruck, Gesicht oder Gerätecode.' },
+};
+function maeHelpInject(ph) {
+  if (ph.screen !== 'settings' || !ph.root) return;
+  ph.root.querySelectorAll('.scroll span').forEach(sp => {
+    const k = sp.firstChild && sp.firstChild.nodeType === 3 ? sp.firstChild.nodeValue.trim() : '';
+    if (!MAE_HELP[k] || sp.querySelector('.mq')) return;
+    const row = sp.closest('.srow, .col'); MAE_HELP[k].fake = !!(row && row.querySelector('.dim-note'));
+    const b = document.createElement('button'); b.className = 'mq'; b.type = 'button'; b.textContent = '?'; b.setAttribute('aria-label', 'Erklärung: ' + k);
+    b.dataset.act = 'maehelp'; b.dataset.k = k; sp.appendChild(b);
+  });
+}
+const _hDraw = Phone.prototype._draw;
+Phone.prototype._draw = function () { _hDraw.call(this); try { maeHelpInject(this); const el = this.root && this.root.querySelector('.mae'); if (el) el.classList.toggle('top', this.screen === 'settings' || this.screen === 'profile'); } catch (e) { console.error(e); } };

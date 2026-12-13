@@ -1,7 +1,7 @@
 {
- "version": "0.0.9",
+ "version": "0.0.10",
  "stand": "2026-12-13",
- "notiz": "Maestro: Feinschliff (Blase klappt ein, Button höher, größere Knöpfe, kürzere Texte, nicht im Support-Chat).",
+ "notiz": "Maestro: Hilfe-Fragezeichen in den Einstellungen (Akt 17), Kopf oben auf Einstellungen und Profil.",
  "files": [
   {
    "p": "chat/index.html",
@@ -30,13 +30,13 @@
   },
   {
    "p": "labor/labor.css",
-   "sha": "33646945eee3b17a5b24c15f6c346544f8895fccc91ce4212e74d1a5f0ba86d9",
-   "n": 12082
+   "sha": "80f5d19fd8c33d39968a94f0d72cc91d0a3636de346cca83dcb55ffe6000d327",
+   "n": 12404
   },
   {
    "p": "labor/maestro.js",
-   "sha": "e6461e1b388c21b1c33aa0fa9ed116e64e22b28d912312610fd9b007e169aee9",
-   "n": 19408
+   "sha": "67e91f15da4fcf4babd4f45a3aaa1509c172f284ec2caad7edfa1f2bd1a4c7af",
+   "n": 22502
   },
   {
    "p": "labor/messdaten.html",
