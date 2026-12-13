@@ -122,3 +122,12 @@ html.hasfull,html.hasfull body{overflow:hidden;overscroll-behavior:none}
 .mbt.off{opacity:.45}
 .mx{display:flex;gap:14px}
 .mx button{background:none;border:0;color:var(--sub);font-size:calc(13px*var(--fs,1));padding:4px 0;text-decoration:underline}
+
+.kn{position:absolute;inset:0;z-index:40;background:#11143a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:48px 16px 24px;color:var(--txt)}
+.knh{display:flex;gap:14px;align-items:baseline;font-size:calc(17px*var(--fs,1))}
+.knc{color:var(--sub);font-size:calc(14px*var(--fs,1))}
+.knt{color:var(--sub);font-size:calc(14px*var(--fs,1));text-align:center}
+.kns{width:100%;max-width:340px;aspect-ratio:1;touch-action:none;background:#1b1f4d;border:1px solid var(--line3);border-radius:16px}
+.kns g{cursor:grab}
+.knr{min-height:1.4em;color:#7fe3b0;text-align:center;font-size:calc(15px*var(--fs,1))}
+.knb{display:flex;gap:10px}
