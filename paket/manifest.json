@@ -1,7 +1,7 @@
 {
- "version": "0.0.8",
+ "version": "0.0.9",
  "stand": "2026-12-13",
- "notiz": "Neu: Maestro-Minispiel Faden-Knoten lösen.",
+ "notiz": "Maestro: Feinschliff (Blase klappt ein, Button höher, größere Knöpfe, kürzere Texte, nicht im Support-Chat).",
  "files": [
   {
    "p": "chat/index.html",
@@ -30,13 +30,13 @@
   },
   {
    "p": "labor/labor.css",
-   "sha": "0e5608bc459edc7efc4bad8b4e4c2c1bc146a9250974d216be189134ea87e9f7",
-   "n": 11897
+   "sha": "33646945eee3b17a5b24c15f6c346544f8895fccc91ce4212e74d1a5f0ba86d9",
+   "n": 12082
   },
   {
    "p": "labor/maestro.js",
-   "sha": "b4bad325ec660792998f0312f7f89ee6b4dea3bc4fc23969b681c0e75d3d94f1",
-   "n": 19203
+   "sha": "e6461e1b388c21b1c33aa0fa9ed116e64e22b28d912312610fd9b007e169aee9",
+   "n": 19408
   },
   {
    "p": "labor/messdaten.html",

@@ -131,3 +131,7 @@ html.hasfull,html.hasfull body{overflow:hidden;overscroll-behavior:none}
 .kns g{cursor:grab}
 .knr{min-height:1.4em;color:#7fe3b0;text-align:center;font-size:calc(15px*var(--fs,1))}
 .knb{display:flex;gap:10px}
+
+.mae.hi{bottom:158px}
+.mx{gap:10px;width:100%}
+.mx button{flex:1;min-height:44px;border:1px solid var(--line3);border-radius:14px;text-decoration:none;color:var(--txt);padding:0 10px}

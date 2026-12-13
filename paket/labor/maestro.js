@@ -23,11 +23,11 @@ const MAE_RULES = [
     texts: () => ['Du hältst jetzt die Fäden dieser Zone und bist der Anker für die anderen. Wenn du gehen willst, gibst du sie einfach weiter.', 'Die Fäden dieser Zone liegen jetzt bei dir. Wenn es für dein Handy zu viel wird, gebe ich sie für dich weiter.'] },
   { id: 1, prio: 3, pose: '🪄', once: true, free: true,
     when: ph => ph.screen === 'join',
-    texts: () => ['Willkommen bei {APP}! Ich bin dein Maestro und helfe dir, Fäden zu knüpfen. Sollen wir zuerst deinen Namen (Spitznamen) und dein Emoji festlegen?'],
+    texts: () => ['Willkommen bei {APP}! Ich bin dein Maestro. Sollen wir zuerst deinen Namen (Spitznamen) und deinen Avatar festlegen?'],
     btns: [{ t: 'Profil anlegen', run: ph => ph.act('go', { s: 'profile' }) }, { t: 'Später', run: () => {} }] },
   { id: 12, prio: 3, pose: '🎭', once: true, free: true,
     when: ph => ph.screen === 'profile',
-    texts: () => ['Hier bestimmst du, wer du bist! Wähle einen fantasievollen Namen und ein Emoji. Echte Namen oder Fotos brauchen wir nicht, ein bisschen Magie (und Anonymität) tut dem Faden gut.'] },
+    texts: () => ['Ein Spitzname reicht völlig, ein bisschen Magie ist erlaubt. Dazu wählst du einen Avatar, Fotos gibt es nicht.'] },
   { id: 15, prio: 3, pose: '🎪', once: true, humor: true, still: ph => ph.p.inZone && ph.radarPeople().length === 0,
     when: ph => { const p = ph.p; return p.inZone && p.visible && ph.screen === 'main' && ph.tab === 'radar' && ph.radarPeople().length === 0 && W.vt - p.since > 15000; },
     texts: ph => [`Willkommen im „${zoneOf(ph.p.zone).name}“. Es sieht noch leer aus, oder? Jede große Party beginnt mit dem ersten Gast. Du bist heute der Pionier!`],
@@ -52,7 +52,7 @@ const MAE_RULES = [
     done: ph => { ph._m5 = true; } },
   { id: 16, prio: 3, pose: '🤫', once: true, free: true,
     when: ph => !!ph._chatLeft && ph.screen === 'main',
-    texts: () => ['Im Chat ziehe ich mich immer zurück. Dieser Faden gehört nur euch beiden. Was ihr schreibt, bleibt Handy zu Handy, ich lese nicht mit.'],
+    texts: () => ['Im Chat ziehe ich mich immer zurück. Was ihr schreibt, bleibt Handy zu Handy, ich lese nicht mit.'],
     done: ph => { ph._chatLeft = false; } },
 ];
 function maeProblem(ph) { const p = ph.p; if (!p.inZone) return ''; if (!p.btOn && !p.wifi) return 'Bluetooth und WLAN'; if (!p.btOn) return 'Bluetooth'; if (!p.wifi) return 'WLAN'; return ''; }
@@ -73,6 +73,8 @@ function maeReset(ph) { ph._mem = null; try { localStorage.removeItem(maeKey(ph)
 function maeTick(ph) {
   if (!ph || !ph.root) return;
   const m = maeLoad(ph), cur = ph._mae;
+  /* Blase klappt nach 9 s zusammen (Meldung bleibt, der Kopf leuchtet), damit sie nichts verdeckt */
+  if (cur && ph._maeOpen && !cur.pinned && cur.id && ph._maeAt && Date.now() - ph._maeAt > 9000) { ph._maeOpen = false; maeRender(ph); }
   /* Chat: der Maestro ist dort nicht vorhanden. Beim Verlassen merken wir uns das für Akt 16. */
   const inChat = ph.screen === 'chat';
   if (ph._wasChat && !inChat) ph._chatLeft = true;
@@ -104,7 +106,7 @@ function maeTry(ph, m, r) {
   if (texts.length > 1 && i === a.lv) i = (i + 1) % texts.length;                  /* nie dieselbe Variante zweimal hintereinander */
   a.n++; a.lv = i; a.last = W.vt; ph._lastAny = W.vt; maeSave(ph);
   ph._mae = { id: r.id, pose: r.pose, text: texts[i], btns: (r.btns || []), at: W.vt, pinned: false };
-  ph._maeOpen = true;
+  ph._maeOpen = true; ph._maeAt = Date.now();
   if (r.done) r.done(ph);
   maeRender(ph); return true;
 }
@@ -125,7 +127,8 @@ const MAE_HEAD = '<svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="t
 function maeRender(ph) {
   if (!ph.root) return;
   let el = ph.root.querySelector('.mae'); if (!el) { el = document.createElement('div'); el.className = 'mae'; ph.root.appendChild(el); }
-  const m = maeLoad(ph), cur = ph._mae, hide = ph.screen === 'chat' || m.mode === 'aus';
+  const m = maeLoad(ph), cur = ph._mae, hide = ph.screen === 'chat' || ph.screen === 'support' || m.mode === 'aus';
+  el.classList.toggle('hi', ph.screen === 'join');
   const sig = JSON.stringify([hide, cur ? [cur.id, cur.text, cur.btns.length] : null, !!ph._maeOpen, m.mode]);
   if (el._sig === sig) return; el._sig = sig;
   if (hide) { el.style.display = 'none'; el.innerHTML = ''; return; }
