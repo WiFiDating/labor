@@ -23,7 +23,7 @@ const MAE_RULES = [
     texts: () => ['Du hältst jetzt die Fäden dieser Zone und bist der Anker für die anderen. Wenn du gehen willst, gibst du sie einfach weiter.', 'Die Fäden dieser Zone liegen jetzt bei dir. Wenn es für dein Handy zu viel wird, gebe ich sie für dich weiter.'] },
   { id: 1, prio: 1, pose: '🔞', once: true, free: true,
     when: ph => ph.screen === 'join',
-    texts: () => ['Kurz vorab: {APP} ist nur für Erwachsene ab 18. Mit „Los geht's" bestätigst du das.'],
+    texts: () => ["Kurz vorab: {APP} ist nur für Erwachsene ab 18. Mit „Los geht's\u201c bestätigst du das."],
     btns: [{ t: "Los geht's", run: () => {} }] },
   { id: 18, prio: 3, pose: '🪄', once: true, free: true,
     when: ph => ph.screen === 'join' && maeAct(maeLoad(ph), 1).n > 0,
