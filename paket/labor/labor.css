@@ -135,3 +135,6 @@ html.hasfull,html.hasfull body{overflow:hidden;overscroll-behavior:none}
 .mae.hi{bottom:158px}
 .mx{gap:10px;width:100%}
 .mx button{flex:1;min-height:44px;border:1px solid var(--line3);border-radius:14px;text-decoration:none;color:var(--txt);padding:0 10px}
+
+.mq{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin-left:8px;border-radius:13px;border:1px solid var(--line3);background:transparent;color:var(--sub);font-size:calc(14px*var(--fs,1));padding:0;vertical-align:middle}
+.mae.top{bottom:auto;top:64px;flex-direction:column-reverse}
