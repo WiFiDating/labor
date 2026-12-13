@@ -32,7 +32,7 @@ const MAE_RULES = [
     when: ph => { const p = ph.p; return p.inZone && p.visible && ph.screen === 'main' && ph.tab === 'radar' && ph.radarPeople().length === 0 && W.vt - p.since > 15000; },
     texts: ph => [`Willkommen im „${zoneOf(ph.p.zone).name}“. Es sieht noch leer aus, oder? Jede große Party beginnt mit dem ersten Gast. Du bist heute der Pionier!`],
     btns: [
-      { t: '🧵 Faden weben (bald)', off: true },
+      { t: '🧵 Faden-Knoten lösen', run: ph => knOpen(ph) },
       { t: '📜 Flaschenpost lesen', run: ph => { ph.tab = 'zone'; ph.screen = 'main'; ph.built = null; ph.render(); } },
       { t: '✍️ Leuchtturm aufstellen', run: ph => { ph.tab = 'zone'; ph.screen = 'main'; ph.built = null; ph.render(); } },
       { t: '☕ Nur kurz ausruhen', run: () => {} }] },
@@ -165,3 +165,62 @@ Phone.prototype.settingsHtml = function () {
   return i < 0 ? html + sec : html.slice(0, i) + sec + html.slice(i);
 };
 setInterval(() => { for (const ph of (W.phones || [])) { try { maeTick(ph); maeRender(ph); } catch (e) { } } }, 1000);
+
+
+/* ---------- Minispiel "Faden-Knoten lösen" (M-W6, QM11) ----------
+   Rein visuell: Knoten mit dem Finger verschieben, bis sich keine Fäden mehr kreuzen.
+   Keine Sensoren, kein GPS, keine Verbindung, nichts wird gespeichert oder gesendet. "Zurück" ist immer da. */
+function knMake() {
+  const n = 7, R = 130, C = 160, pts = [];
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / n; pts.push([C + R * Math.cos(a), C + R * Math.sin(a)]); }
+  const E = []; for (let i = 0; i < n; i++) E.push([i, (i + 1) % n]);
+  const tri = (a, b) => { if (b - a < 2) return; const k = a + 1 + Math.floor(Math.random() * (b - a - 1)); if (k - a > 1) E.push([a, k]); if (b - k > 1) E.push([k, b]); tri(a, k); tri(k, b); };
+  tri(0, n - 1);
+  const uniq = []; E.forEach(e => { const a = Math.min(e[0], e[1]), b = Math.max(e[0], e[1]); if (!uniq.some(u => u[0] === a && u[1] === b)) uniq.push([a, b]); });
+  let P, tries = 0;
+  do { P = pts.map(() => [30 + Math.random() * 260, 30 + Math.random() * 260]); tries++; } while (knCross(P, uniq) < 3 && tries < 200);
+  return { P, E: uniq };
+}
+function knCross(P, E) {
+  let c = 0;
+  const o = (a, b, d) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) {
+    const [a, b] = E[i], [d, e] = E[j]; if (a === d || a === e || b === d || b === e) continue;
+    const A = P[a], B = P[b], D = P[d], F = P[e];
+    if (o(A, B, D) * o(A, B, F) < 0 && o(D, F, A) * o(D, F, B) < 0) c++;
+  }
+  return c;
+}
+function knOpen(ph) { ph._kn = knMake(); ph._kn.moves = 0; knShow(ph); }
+function knClose(ph) { ph._kn = null; const el = ph.root && ph.root.querySelector('.kn'); if (el) el.remove(); }
+function knShow(ph) {
+  if (!ph.root || !ph._kn) return;
+  let el = ph.root.querySelector('.kn');
+  if (!el) {
+    el = document.createElement('div'); el.className = 'kn'; ph.root.appendChild(el);
+    el.innerHTML = '<div class="knh"><b>🧵 Faden-Knoten lösen</b><span class="knc" aria-live="polite"></span></div>' +
+      '<div class="knt">Zieh die Knoten, bis sich kein Faden mehr kreuzt.</div>' +
+      '<svg class="kns" viewBox="0 0 320 320" role="img" aria-label="Verhedderter Faden"></svg>' +
+      '<div class="knr"></div><div class="knb"><button class="mbt" data-k="neu">Neuer Knoten</button><button class="mbt" data-k="zu">← Zurück</button></div>';
+    el.addEventListener('click', ev => { const k = ev.target.closest('button'); if (!k) return; if (k.dataset.k === 'zu') knClose(ph); else if (k.dataset.k === 'neu') { ph._kn = knMake(); ph._kn.moves = 0; knDraw(ph); } });
+    const svg = el.querySelector('svg'); let drag = -1;
+    const pos = ev => { const m = svg.getScreenCTM().inverse(); const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(m); return [Math.max(14, Math.min(306, q.x)), Math.max(14, Math.min(306, q.y))]; };
+    svg.addEventListener('pointerdown', ev => { const g = ev.target.closest('[data-n]'); if (!g || !ph._kn || knCross(ph._kn.P, ph._kn.E) === 0) return; drag = +g.dataset.n; try { svg.setPointerCapture(ev.pointerId); } catch (e) { } ev.preventDefault(); });
+    svg.addEventListener('pointermove', ev => { if (drag < 0 || !ph._kn) return; ph._kn.P[drag] = pos(ev); knDraw(ph); ev.preventDefault(); });
+    const up = () => { if (drag >= 0 && ph._kn) ph._kn.moves++; drag = -1; };
+    svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  }
+  knDraw(ph);
+}
+function knDraw(ph) {
+  const el = ph.root && ph.root.querySelector('.kn'); if (!el || !ph._kn) return;
+  const { P, E } = ph._kn, c = knCross(P, E);
+  const bad = new Set(); const o = (a, b, d) => (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]);
+  E.forEach((e1, i) => E.forEach((e2, j) => { if (i >= j) return; const [a, b] = e1, [d, f] = e2; if (a === d || a === f || b === d || b === f) return; if (o(P[a], P[b], P[d]) * o(P[a], P[b], P[f]) < 0 && o(P[d], P[f], P[a]) * o(P[d], P[f], P[b]) < 0) { bad.add(i); bad.add(j); } }));
+  el.querySelector('svg').innerHTML = E.map((e, i) => `<line x1="${P[e[0]][0]}" y1="${P[e[0]][1]}" x2="${P[e[1]][0]}" y2="${P[e[1]][1]}" stroke="${bad.has(i) ? '#ff8fab' : '#7fe3b0'}" stroke-width="3" stroke-linecap="round"/>`).join('') +
+    P.map((p, i) => `<g data-n="${i}"><circle cx="${p[0]}" cy="${p[1]}" r="22" fill="transparent"/><circle cx="${p[0]}" cy="${p[1]}" r="11" fill="#232866" stroke="#fff" stroke-width="2.5"/></g>`).join('');
+  el.querySelector('.knc').textContent = c ? `Kreuzungen: ${c}` : 'Kreuzungen: 0';
+  el.querySelector('.knr').textContent = c ? '' : `Entknotet! Der Faden liegt wieder glatt (${ph._kn.moves} Züge).`;
+}
+const _kDraw = Phone.prototype._draw;
+Phone.prototype._draw = function () { _kDraw.call(this); try { if (this._kn && this.root && !this.root.querySelector('.kn')) knShow(this); } catch (e) { console.error(e); } };

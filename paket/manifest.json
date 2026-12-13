@@ -1,7 +1,7 @@
 {
- "version": "0.0.7",
- "stand": "2026-12-12",
- "notiz": "Neu: Der Maestro (Guide) mit Gedächtnis und Einstellungen. Faden-Spiel echt, Echt im Hintergrund.",
+ "version": "0.0.8",
+ "stand": "2026-12-13",
+ "notiz": "Neu: Maestro-Minispiel Faden-Knoten lösen.",
  "files": [
   {
    "p": "chat/index.html",
@@ -30,13 +30,13 @@
   },
   {
    "p": "labor/labor.css",
-   "sha": "6408e8485f99701335f75db67c8ad2b5ce7b654b44ac824ff8341509f7918614",
-   "n": 11227
+   "sha": "0e5608bc459edc7efc4bad8b4e4c2c1bc146a9250974d216be189134ea87e9f7",
+   "n": 11897
   },
   {
    "p": "labor/maestro.js",
-   "sha": "b3e0e59392938d951405143967bc5573afc367377179e075a5c8532b91d5c863",
-   "n": 14279
+   "sha": "b4bad325ec660792998f0312f7f89ee6b4dea3bc4fc23969b681c0e75d3d94f1",
+   "n": 19203
   },
   {
    "p": "labor/messdaten.html",
