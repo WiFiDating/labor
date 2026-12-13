@@ -64,7 +64,7 @@ const EPOCH = 20000;
 const epochOf = vt => Math.floor(vt / EPOCH);
 const eph = (seed, ep) => hsh(seed + ':' + ep);
 const beaconNow = p => p.s.rotate ? eph(p.seed, epochOf(W.vt)) : eph(p.seed, 0);
-const printOf = o => `${o.av}|${(o.name || '').trim().toLowerCase()}|${o.age}`;
+const printOf = o => `${o.av}|${(o.name || '').trim().toLowerCase()}`;
 const DEFAULT_S = () => ({ trusted: true, reach: 'Mittel', onlyAfterHeart: true, seeks: 'Alle', hideEmpty: false, rotate: true, bt: true, bgSearch: false, interval: 'Normal', notifNew: true, notifHeart: true, notifMsg: true, autoDel: false, wifiOnly: true, lock: true, shots: false, noHold: false });
 function mkPerson(o) {
   const pp = Object.assign({
@@ -106,7 +106,7 @@ function blockPerson(p, o) {
     W.L(`🔑 ${p.name} widerruft den Kontaktschlüssel zu ${o.name}: ${o.name} erkennt ${p.name} nicht mehr. Die ${p.keys.size} anderen Kontakte von ${p.name} bleiben unberührt.`, 'w');
     W.L(`ℹ Zum Vergleich: mit einem gemeinsamen Seed für alle (alter Weg) könnte ${o.name} ${p.name} weiter erkennen.`);
   }
-  W.L(`🚫 ${p.name} blockiert ${o.name} (${e.kind === 'stark' ? 'stark: Kontaktschlüssel aus Herz/Chat' : 'grob: nur Avatar, Name, Altersgruppe'})`, 'w');
+  W.L(`🚫 ${p.name} blockiert ${o.name} (${e.kind === 'stark' ? 'stark: Kontaktschlüssel aus Herz/Chat' : 'grob: nur Avatar, Name'})`, 'w');
   return e.kind;
 }
 function renewIdentity(p, withLook) {

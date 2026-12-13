@@ -1,7 +1,7 @@
 {
- "version": "0.0.10",
+ "version": "0.0.11",
  "stand": "2026-12-13",
- "notiz": "Maestro: Hilfe-Fragezeichen in den Einstellungen (Akt 17), Kopf oben auf Einstellungen und Profil.",
+ "notiz": "Profil ohne Dating-Felder (Altersgruppe, Ich bin, Ich suche, Wonach ist dir), 18+-Hinweis beim ersten Start (Akt 1), Inkognito-Hinweis beim Satz über dich.",
  "files": [
   {
    "p": "chat/index.html",
@@ -35,8 +35,8 @@
   },
   {
    "p": "labor/maestro.js",
-   "sha": "67e91f15da4fcf4babd4f45a3aaa1509c172f284ec2caad7edfa1f2bd1a4c7af",
-   "n": 22502
+   "sha": "436ce2b203d65e7bcb830c99159a57d7612b134369c390f8ee05629caeb9f626",
+   "n": 22791
   },
   {
    "p": "labor/messdaten.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "03aa16fd0fe5b17afca4d6f98ea0f68818d6697204553e1f138df9f9bf474109",
-   "n": 73662
+   "sha": "d446b42847de141f4427ee90213be6ec7cc7070df570441d08383d712c83111e",
+   "n": 73161
   },
   {
    "p": "labor/spiel.js",
@@ -55,8 +55,8 @@
   },
   {
    "p": "labor/world.js",
-   "sha": "3d72450c7144fe6e32701374fb5805e4b5e4965162d8b4a563014ec6e878e4d1",
-   "n": 37149
+   "sha": "e7a9420825f8a1d22709f5569b9de354d6b67b74f4c8fbef7d46b74ce5a356ec",
+   "n": 37126
   },
   {
    "p": "radar/index.html",
