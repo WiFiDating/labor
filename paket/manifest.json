@@ -1,7 +1,7 @@
 {
- "version": "0.0.12",
- "stand": "2026-12-13",
- "notiz": "Geschlechtsfilter (Interessiert an) stillgelegt, kein Schalter mehr in den Einstellungen.",
+ "version": "0.0.13",
+ "stand": "2026-12-14",
+ "notiz": "Umbenennung WiFiDating zu WiFilo in Simulation, Maestro und Labor-Texten. Keine URL/Domain geändert.",
  "files": [
   {
    "p": "chat/index.html",
@@ -15,18 +15,18 @@
   },
   {
    "p": "labor/echt.js",
-   "sha": "db905c84c2a0c56f6b9e11f20e31243e3644ae057749b1ca444111d04a43065c",
-   "n": 7392
+   "sha": "5841b379c2179cdb1582ad88ca3a7eb3bfad37a674ac3db9157ffd17d5690952",
+   "n": 7388
   },
   {
    "p": "labor/index.html",
-   "sha": "a62ffb5c57425a77397f814c7c710e7332d893a19b1ff9ff48618a0564b2533c",
-   "n": 569
+   "sha": "e495c2c25ce42c760e38a4fbc5554a617ebca8f11b56e0a2d293b15d5f4d24a1",
+   "n": 565
   },
   {
    "p": "labor/lab.js",
-   "sha": "b5e0aca31256fafeb7fc1f8a5c4da0bca87fb946b260bb55afc9df42f49af7b3",
-   "n": 19365
+   "sha": "076d7d18a4dc32ca68917cb32b114488a4af2f21cfc08152a0773cbb4cd45aa6",
+   "n": 19357
   },
   {
    "p": "labor/labor.css",
@@ -35,18 +35,18 @@
   },
   {
    "p": "labor/maestro.js",
-   "sha": "3ef9e6632bfd18d000c78d543efc7364061a406a031849df1225c28e3d51c181",
-   "n": 22796
+   "sha": "d3e8d2fea33e86bb83f08ea9665125a394a9364c8621190932c3ba805456ecea",
+   "n": 22788
   },
   {
    "p": "labor/messdaten.html",
-   "sha": "da7e43160a934c442e5eeec99178aa8099e2a4c31ce38c2fa1b87e352b54baea",
-   "n": 16856
+   "sha": "fbb7b56c7968bb291862b1a5b41e120052cd625f67b8198556978951d7cbcf93",
+   "n": 16852
   },
   {
    "p": "labor/phone.js",
-   "sha": "b8c520fbc8af6006ff11703e2af32bb226aed679d8371a291819c8d50db295a0",
-   "n": 73037
+   "sha": "e64301e34eb01f94ac2593b50a2fd339321208e646081e4d6c99d3f61054cf9d",
+   "n": 73009
   },
   {
    "p": "labor/spiel.js",
@@ -55,8 +55,8 @@
   },
   {
    "p": "labor/world.js",
-   "sha": "64d1af6f8eb1eb07dcf4fb81c9cfa5eefd3eb8913ee2d27d75d6a7cbb2d28482",
-   "n": 37291
+   "sha": "b62f694eb98953c53704cc50dd13a32c089f86049d561c862add9a82dda64362",
+   "n": 37287
   },
   {
    "p": "radar/index.html",

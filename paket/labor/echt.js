@@ -1,5 +1,5 @@
 'use strict';
-/* WiFiDating Labor – Echt-Modus: dieselbe Oberfläche, aber Radar und Chat kommen von echten Handys.
+/* WiFilo Labor – Echt-Modus: dieselbe Oberfläche, aber Radar und Chat kommen von echten Handys.
    Quelle: die Funk-Brücke der Hülle (window.Funk). Im Browser gibt es sie nicht, dann bleibt "Echt" aus.
    Echte Leute erscheinen als Personen in der Welt (real:true). Alles andere (Zone, Warteliste, Fadenhalter, Spiel) bleibt Simulation. */
 
