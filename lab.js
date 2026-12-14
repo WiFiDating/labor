@@ -1,5 +1,5 @@
 'use strict';
-/* WiFiDating Labor – Steuerpanel, Start, Zeitschleife */
+/* WiFilo Labor – Steuerpanel, Start, Zeitschleife */
 
 if (typeof Huelle !== 'undefined') document.documentElement.classList.add('huelle');
 const LAB = { scn: 'ruhig', two: false, fs: 1, mara: null, lea: null, loopsOn: false };
@@ -43,7 +43,7 @@ function labDraw() {
   const L = $('#lab'), ph = W.phones;
   const seg = (items, cur, act) => items.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-l="${act}" data-v="${v}">${l}</button>`).join('');
   const hum = [LAB.mara, LAB.lea].filter(Boolean);
-  L.innerHTML = `<h1>WiFiDating Labor</h1>${typeof Huelle !== 'undefined' ? '<div class="lrow"><a href="../index.html" style="color:var(--blue)">← Zurück zur Startseite</a></div>' : ''}
+  L.innerHTML = `<h1>WiFilo Labor</h1>${typeof Huelle !== 'undefined' ? '<div class="lrow"><a href="../index.html" style="color:var(--blue)">← Zurück zur Startseite</a></div>' : ''}
 <div class="lrow">${seg([['sim', '🧪 Simulation'], ['echt', '📡 Echt']], ECHT.on ? 'echt' : 'sim', 'modus')}</div>
 <div class="hint">${ECHT.on ? 'Echt-Modus: Radar und Chat kommen von echten Handys in der Nähe. Zone, Warteliste, Fadenhalter und Spiel sind noch Simulation. Zwei Handys mit der Hülle, auf beiden den Echt-Modus starten.' : (echtGibt() ? 'Simulation ohne Funk: Ablauf und Gefühl testen. Mit „Echt“ nutzt dieselbe Oberfläche den echten Funk.' : 'Simulation ohne Funk: Ablauf und Gefühl testen, bevor ihr real ins Café geht. „Echt“ geht nur in der Hülle (App) auf dem Handy.')}</div>
 <h3>Werkzeuge</h3><div class="lrow"><a href="messdaten.html" style="color:var(--blue)">Messdaten der Mess-App auswerten →</a></div><div class="lrow"><a href="spiel/index.html" style="color:var(--blue)">🧵 Faden-Spiel Demo (2 Handys, QR) →</a></div>

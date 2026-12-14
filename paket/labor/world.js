@@ -1,5 +1,5 @@
 'use strict';
-/* WiFiDating Labor – Simulationsmodell (alles nur im Arbeitsspeicher, kein Netz, keine Platte) */
+/* WiFilo Labor – Simulationsmodell (alles nur im Arbeitsspeicher, kein Netz, keine Platte) */
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rnd = (a, b) => a + Math.random() * (b - a);

@@ -1,6 +1,6 @@
-# WiFiDating Labor
+# WiFilo Labor
 
-Simulation von WiFiDating im Browser: Ablauf und Gefühl testen, bevor man real ins Café geht.
+Simulation von WiFilo im Browser: Ablauf und Gefühl testen, bevor man real ins Café geht.
 Alles nur im Arbeitsspeicher – kein Funk, kein Server, keine Platte.
 
 **Öffnen:** `index.html` (oder GitHub Pages: Settings → Pages → Branch `main`, Ordner `/ (root)`).

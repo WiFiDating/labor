@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "zones.schema.json",
-  "title": "WiFiDating Zonenliste",
+  "title": "WiFilo Zonenliste",
   "description": "Öffentliche Liste fester Zonen. Alle laden dieselbe Datei. Die App prüft die Signatur (zones.json.sig) vor der Benutzung. Version immer hochzählen.",
   "type": "object",
   "required": ["schema", "version", "updated", "cities"],

@@ -1,9 +1,9 @@
 'use strict';
-/* WiFiDating Labor – Der Maestro (Guide der App). Quelle: Workplan Maestro 1.
+/* WiFilo Labor – Der Maestro (Guide der App). Quelle: Workplan Maestro 1.
    Goldene Regeln: (1) nie im Chat, (2) nur sanfte Hinweise, (3) Faden-Bilder, (4) schwebender Kopf unten rechts.
    Lokal und persönlich: Gedächtnis = nur Zähler und grobe Zeiten pro Akt, keine Zonen, Kontakte, Chats, Standort. */
 
-const MAE_APP = 'WiFiDating';              /* Platzhalter für den App-Namen (QM5): hier zentral ändern */
+const MAE_APP = 'WiFilo';              /* Platzhalter für den App-Namen (QM5): hier zentral ändern */
 const MAE_GAP = 10 * 60000;                /* höchstens eine Meldung alle 10 Minuten (QM6), gemessen in Labor-Zeit */
 const MAE_PAUSE = 3 * 86400000;            /* nach zweimal Wegwischen: einige Tage Pause */
 const maeTx = t => t.replace(/\{APP\}/g, MAE_APP);
