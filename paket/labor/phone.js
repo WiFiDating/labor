@@ -59,7 +59,7 @@ class Phone {
       if (this.built !== 'spiel') { this.body.innerHTML = spielBuild(this); this.built = 'spiel'; spielAttach(this); this._gkey = null; }
       spielFrame(this, performance.now());
     } else if (sc === 'profile') {
-      if (this.built !== 'profile') { this.body.innerHTML = this.profileHtml(); this.built = 'profile'; }
+      if (this.built !== 'profile') { this.body.innerHTML = this.profileHtml(); this.built = 'profile'; this.profPreview(); }
     } else {
       this.body.innerHTML = this[sc + 'Html'](); this.built = sc;
       const s2 = this.body.querySelector('.scroll'); if (s2) s2.scrollTop = top;
@@ -159,7 +159,7 @@ ${sec('Gegenseitig', mat, o => this.personRow(o, { sub: 'Chat offen', btn: `<but
   }
   profilTabHtml() {
     const p = this.p;
-    return `<h1>Profil</h1><div class="card row" style="margin-top:16px;padding:14px 16px;gap:14px">${avatar(p.av, 56)}<div class="col" style="flex:1"><span style="font-size:calc(18px*var(--fs,1));font-weight:700">${esc(p.name || 'Ohne Namen')}</span><span class="sub">${esc([p.intent, ...p.interests].join(', '))}</span></div></div>
+    return `<h1>Profil</h1><div class="card row" style="margin-top:16px;padding:14px 16px;gap:14px">${avatar(p.av, 56)}<div class="col" style="flex:1"><span style="font-size:calc(18px*var(--fs,1));font-weight:700">${esc(p.name || 'Ohne Namen')}</span><span class="sub">${esc(p.interests.join(', '))}</span></div></div>
 <div class="col" style="gap:10px;margin-top:16px"><button class="btn ghost" data-act="go" data-s="profile">Profil bearbeiten</button><button class="btn ghost" data-act="go" data-s="settings">Einstellungen</button><button class="btn ghost" data-act="go" data-s="zones">Zonenkarte</button><button class="btn red" data-act="leave">Zone verlassen</button></div>`;
   }
 
@@ -371,7 +371,7 @@ ${sec('Ein Satz über dich', `<span class="sub">Bitte keine persönlichen Infos 
 <div class="col" style="margin-top:16px;gap:10px"><span class="small" style="margin:0 4px;font-size:calc(15px*var(--fs,1));font-weight:700">So sehen dich andere</span><div class="card row" style="padding:14px 16px;gap:14px" id="pfPrev"></div></div>
 <div class="col" style="margin-top:24px;gap:10px"><button class="btn" data-act="back">Profil speichern</button><button class="btn ghost" data-act="back">Ohne Angaben weiter</button><span class="small" style="text-align:center">Alles bleibt auf deinem Handy. Du kannst es jederzeit ändern oder löschen.</span></div></div>`;
   }
-  profPreview() { const p = this.p, el = this.body.querySelector('#pfPrev'); if (el) el.innerHTML = `${avatar(p.av, 56)}<div class="col"><span style="font-size:calc(18px*var(--fs,1));font-weight:700">${esc(p.name || 'Ohne Namen')}</span><span class="sub">${esc([p.intent, ...p.interests].join(', '))}</span></div>`; }
+  profPreview() { const p = this.p, el = this.body.querySelector('#pfPrev'); if (el) el.innerHTML = `${avatar(p.av, 56)}<div class="col"><span style="font-size:calc(18px*var(--fs,1));font-weight:700">${esc(p.name || 'Ohne Namen')}</span><span class="sub">${esc(p.interests.join(', ')) || '<span class=\"dim-note\">Noch keine Interessen gewählt</span>'}</span>${p.sentence ? `<span class="sub" style="margin-top:2px">„${esc(p.sentence)}“</span>` : ''}</div>`; }
   /* Chat */
   chatBuild() {
     const o = this.other(this.chatWith) || { name: '?', age: '', av: 0 };

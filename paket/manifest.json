@@ -1,7 +1,7 @@
 {
- "version": "0.0.13",
- "stand": "2026-12-14",
- "notiz": "Umbenennung WiFiDating zu WiFilo in Simulation, Maestro und Labor-Texten. Keine URL/Domain geändert.",
+ "version": "0.0.14",
+ "stand": "2026-12-16",
+ "notiz": "Bugfix Profil-Vorschau: 'Ein Satz über dich' wird jetzt angezeigt, totes Feld 'Kennenlernen' entfernt, Vorschau erscheint sofort beim Öffnen des Profils (nicht erst nach Eingabe).",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "e64301e34eb01f94ac2593b50a2fd339321208e646081e4d6c99d3f61054cf9d",
-   "n": 73009
+   "sha": "fe8320f80347697126b1fec1c95c392189920b5539ce13589fe64f2fed074a0e",
+   "n": 73162
   },
   {
    "p": "labor/spiel.js",
