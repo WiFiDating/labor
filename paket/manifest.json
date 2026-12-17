@@ -1,7 +1,7 @@
 {
- "version": "0.0.13",
- "stand": "2026-12-14",
- "notiz": "Umbenennung WiFiDating zu WiFilo in Simulation, Maestro und Labor-Texten. Keine URL/Domain geändert.",
+ "version": "0.0.15",
+ "stand": "2026-12-17",
+ "notiz": "Radar: dynamische Halbringe (3 bis 7 Profile, 4 ab 8, 5 ab 13), damit der Radar bei vielen Profilen nicht mehr so eng wird.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "e64301e34eb01f94ac2593b50a2fd339321208e646081e4d6c99d3f61054cf9d",
-   "n": 73009
+   "sha": "bd40676b242f106859be079455d8aa2c3d0dfdd56c3919ff0b69a61c1a64e657",
+   "n": 73626
   },
   {
    "p": "labor/spiel.js",
