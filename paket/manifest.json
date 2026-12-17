@@ -1,7 +1,7 @@
 {
- "version": "0.0.17",
- "stand": "2026-12-17",
- "notiz": "Org-Rename nachgezogen: wifidating.github.io → wifilo.github.io (Share-Link, Hilfeseite, Danke-Screen).",
+ "version": "0.0.18",
+ "stand": "2026-12-19",
+ "notiz": "Zone/Grüße: 'Chat öffnen'-Button neben 'Melden' für bereits gematchte Personen, im Radar-Stil.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "0e37bbd6023e7d8171c1250d4fa641ac55bf6f32c59d9ca4344cf2216f65ef67",
-   "n": 73146
+   "sha": "1cf328351df0c0f81335fa05e167f972ccc0179624f3df0630f84412cdf626f9",
+   "n": 73353
   },
   {
    "p": "labor/spiel.js",
