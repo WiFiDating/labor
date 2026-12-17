@@ -1,1 +1,1 @@
-{"version": "0.0.18", "stand": "2026-12-19", "notiz": "Zone/Grüße: 'Chat öffnen'-Button neben 'Melden' für bereits gematchte Personen, im Radar-Stil."}
+{"version": "0.0.19", "stand": "2026-12-19", "notiz": "Radar: dynamische Halbringe (3 bis 7 Profile, 4 ab 8, 5 ab 13), damit der Radar bei vielen Profilen nicht mehr so eng wird."}

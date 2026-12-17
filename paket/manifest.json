@@ -1,7 +1,7 @@
 {
- "version": "0.0.18",
+ "version": "0.0.19",
  "stand": "2026-12-19",
- "notiz": "Zone/Grüße: 'Chat öffnen'-Button neben 'Melden' für bereits gematchte Personen, im Radar-Stil.",
+ "notiz": "Radar: dynamische Halbringe (3 bis 7 Profile, 4 ab 8, 5 ab 13), damit der Radar bei vielen Profilen nicht mehr so eng wird.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "1cf328351df0c0f81335fa05e167f972ccc0179624f3df0630f84412cdf626f9",
-   "n": 73353
+   "sha": "413e8170741135d9920b6b14941610ede7ea14fd54dff7a59e0c07a26ada0895",
+   "n": 73970
   },
   {
    "p": "labor/spiel.js",
