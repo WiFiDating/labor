@@ -1,7 +1,7 @@
 {
- "version": "0.0.13",
- "stand": "2026-12-14",
- "notiz": "Umbenennung WiFiDating zu WiFilo in Simulation, Maestro und Labor-Texten. Keine URL/Domain geändert.",
+ "version": "0.0.16",
+ "stand": "2026-12-17",
+ "notiz": "Zone/Grüße: 'Chat öffnen'-Button neben 'Melden' für bereits gematchte Personen, im Radar-Stil.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "e64301e34eb01f94ac2593b50a2fd339321208e646081e4d6c99d3f61054cf9d",
-   "n": 73009
+   "sha": "19518ac70da372bc0fda44020f5494525fedd6ab4d2e3892746891fd10357c53",
+   "n": 73216
   },
   {
    "p": "labor/spiel.js",
