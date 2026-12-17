@@ -1,7 +1,7 @@
 {
- "version": "0.0.17",
- "stand": "2026-12-17",
- "notiz": "Org-Rename nachgezogen: wifidating.github.io → wifilo.github.io (Share-Link, Hilfeseite, Danke-Screen).",
+ "version": "0.0.19",
+ "stand": "2026-12-19",
+ "notiz": "Radar: dynamische Halbringe (3 bis 7 Profile, 4 ab 8, 5 ab 13), damit der Radar bei vielen Profilen nicht mehr so eng wird.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "0e37bbd6023e7d8171c1250d4fa641ac55bf6f32c59d9ca4344cf2216f65ef67",
-   "n": 73146
+   "sha": "6529a778017f69a125be9ee647d396410758fbdff936b6684129f91e3bfa1535",
+   "n": 73763
   },
   {
    "p": "labor/spiel.js",

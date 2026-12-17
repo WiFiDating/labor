@@ -15,6 +15,14 @@ const I = {
 };
 const RING = [62, 122, 182];
 const CAP = [3, 5, 7];
+/* Ab mehr als 7 Profilen wird der Radar enger, deshalb mehr Halbringe (4 ab >7, 5 ab >12) im selben Radius-Bereich wie zuvor (62–182), damit das Layout nicht größer wird. */
+function radarRings(n) {
+  const steps = n > 12 ? 5 : n > 7 ? 4 : 3;
+  if (steps === 3) return { ring: RING, cap: CAP };
+  const ring = Array.from({ length: steps }, (_, i) => 62 + (182 - 62) * i / (steps - 1));
+  const cap = ring.map(r => Math.max(3, Math.round(r / 20)));
+  return { ring, cap };
+}
 
 const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|es|de|io|me|app|ly|co|info|xyz|link)\b)/i;
 function fitFull() { document.documentElement.style.setProperty('--sf', Math.min(window.innerWidth / 390, (window.innerHeight - 38) / 844).toFixed(3)); }
@@ -94,13 +102,15 @@ class Phone {
   }
   radarHtml() {
     const p = this.p, list = this.radarPeople();
-    const byRing = [[], [], []];
+    const { ring: RINGn, cap: CAPn } = radarRings(list.length);
+    const last = RINGn.length - 1;
+    const byRing = RINGn.map(() => []);
     list.sort((a, b) => Math.atan2(a.y - p.y, a.x - p.x) - Math.atan2(b.y - p.y, b.x - p.x));
-    list.forEach(o => { let r = ringOf(dist(p, o)); while (r < 2 && byRing[r].length >= CAP[r]) r++; byRing[Math.min(r, 2)].push(o); });
+    list.forEach(o => { let r = Math.round(ringOf(dist(p, o)) * last / 2); while (r < last && byRing[r].length >= CAPn[r]) r++; byRing[Math.min(r, last)].push(o); });
     let dots = '';
     byRing.forEach((arr, r) => arr.forEach((o, i) => {
       const a = (.2 + .6 * ((i + 1) / (arr.length + 1))) * Math.PI;
-      const x = 195 + RING[r] * Math.cos(Math.PI - a), y = 298 - RING[r] * Math.sin(Math.PI - a);
+      const x = 195 + RINGn[r] * Math.cos(Math.PI - a), y = 298 - RINGn[r] * Math.sin(Math.PI - a);
       const selected = this.sel === o.id, heart = p.got.has(o.id) && !p.sent.has(o.id), matched = p.match.has(o.id);
       dots += `<g data-act="sel" data-id="${o.id}" style="cursor:pointer" role="button" aria-label="${esc(o.name || 'Person')}">${selected ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="27" fill="none" stroke="#6fd0ff" stroke-width="2"/>` : ''}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="${AVS[o.av % 8].c}"/><g transform="translate(${(x - 19).toFixed(1)} ${(y - 19).toFixed(1)}) scale(${(38 / 64).toFixed(3)})">${AVS[o.av % 8].f}</g>${heart || matched ? `<g transform="translate(${(x + 8).toFixed(1)} ${(y - 28).toFixed(1)})"><circle cx="9" cy="9" r="11" fill="#11143a"/><g transform="translate(-1 -1)">${I.heart('#ff8fab', 20, true)}</g></g>` : ''}</g>`;
     }));
