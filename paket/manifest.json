@@ -1,7 +1,7 @@
 {
- "version": "0.0.14",
- "stand": "2026-12-16",
- "notiz": "Bugfix Profil-Vorschau: 'Ein Satz über dich' wird jetzt angezeigt, totes Feld 'Kennenlernen' entfernt, Vorschau erscheint sofort beim Öffnen des Profils (nicht erst nach Eingabe).",
+ "version": "0.0.16",
+ "stand": "2026-12-17",
+ "notiz": "Zone/Grüße: 'Chat öffnen'-Button neben 'Melden' für bereits gematchte Personen, im Radar-Stil.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "fe8320f80347697126b1fec1c95c392189920b5539ce13589fe64f2fed074a0e",
-   "n": 73162
+   "sha": "6f198699943199645c5dc816adaf2552c7f8f205ab520f54e553dfbfccb25f2e",
+   "n": 73369
   },
   {
    "p": "labor/spiel.js",
