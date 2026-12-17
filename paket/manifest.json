@@ -1,7 +1,7 @@
 {
- "version": "0.0.13",
- "stand": "2026-12-14",
- "notiz": "Umbenennung WiFiDating zu WiFilo in Simulation, Maestro und Labor-Texten. Keine URL/Domain geändert.",
+ "version": "0.0.17",
+ "stand": "2026-12-17",
+ "notiz": "Org-Rename nachgezogen: wifidating.github.io → wifilo.github.io (Share-Link, Hilfeseite, Danke-Screen).",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "e64301e34eb01f94ac2593b50a2fd339321208e646081e4d6c99d3f61054cf9d",
-   "n": 73009
+   "sha": "0f8eb1db8eeebefd246cde073f198bfa8f95ea5fd15a834ed9c4b0322488ce3b",
+   "n": 72993
   },
   {
    "p": "labor/spiel.js",
