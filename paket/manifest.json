@@ -1,7 +1,7 @@
 {
- "version": "0.0.14",
- "stand": "2026-12-16",
- "notiz": "Bugfix Profil-Vorschau: 'Ein Satz über dich' wird jetzt angezeigt, totes Feld 'Kennenlernen' entfernt, Vorschau erscheint sofort beim Öffnen des Profils (nicht erst nach Eingabe).",
+ "version": "0.0.15",
+ "stand": "2026-12-17",
+ "notiz": "Radar: dynamische Halbringe (3 bis 7 Profile, 4 ab 8, 5 ab 13), damit der Radar bei vielen Profilen nicht mehr so eng wird.",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "fe8320f80347697126b1fec1c95c392189920b5539ce13589fe64f2fed074a0e",
-   "n": 73162
+   "sha": "ebd572498f8834a1a2115d722e54bb151f60cdab846c9a9eada6dae1a3c5d005",
+   "n": 73779
   },
   {
    "p": "labor/spiel.js",

@@ -1,1 +1,1 @@
-{"version": "0.0.14", "stand": "2026-12-16", "notiz": "Bugfix Profil-Vorschau: 'Ein Satz über dich' wird jetzt angezeigt, totes Feld 'Kennenlernen' entfernt, Vorschau erscheint sofort beim Öffnen des Profils (nicht erst nach Eingabe)."}
+{"version": "0.0.15", "stand": "2026-12-17", "notiz": "Radar: dynamische Halbringe (3 bis 7 Profile, 4 ab 8, 5 ab 13), damit der Radar bei vielen Profilen nicht mehr so eng wird."}
