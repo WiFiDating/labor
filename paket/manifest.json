@@ -1,7 +1,7 @@
 {
- "version": "0.0.19",
+ "version": "0.0.20",
  "stand": "2026-12-19",
- "notiz": "Radar: dynamische Halbringe (3 bis 7 Profile, 4 ab 8, 5 ab 13), damit der Radar bei vielen Profilen nicht mehr so eng wird.",
+ "notiz": "laborBack() für die Hülle: Android-Zurück-Taste macht jetzt einen Schritt in der App zurück statt die App sofort zu verlassen (Chat, Einstellungen, Profil, Zonen-Vorschlag, Support, geöffnete Radar-Karte, Tabs).",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "413e8170741135d9920b6b14941610ede7ea14fd54dff7a59e0c07a26ada0895",
-   "n": 73970
+   "sha": "9f84dcb4bd3ccdcb9df0004c9f8d31a540985fdbbbe724ddc28acc51976bdfaf",
+   "n": 75251
   },
   {
    "p": "labor/spiel.js",

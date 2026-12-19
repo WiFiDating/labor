@@ -492,4 +492,24 @@ ${sec('Ein Satz über dich', `<span class="sub">Bitte keine persönlichen Infos 
     }
     this._draw();
   }
+  /* Für die Hülle: Android-Zurück-Taste. true = selbst behandelt (ein Schritt zurück in der App),
+     false = nichts mehr zu tun, die Hülle darf ihr normales Zurück machen (App verlassen/minimieren). */
+  goBack() {
+    if (this.permDlg) { this.permDlg = null; this.built = null; this._draw(); return true; }
+    switch (this.screen) {
+      case 'chat': this.act('chatback', {}); return true;
+      case 'support': this.act('supback', {}); return true;
+      case 'err': this.act('errback', {}); return true;
+      case 'propose': case 'zones': case 'profile': case 'settings': this.act('back', {}); return true;
+      case 'leave': this.screen = 'join'; this.built = null; this._draw(); return true;
+      case 'main':
+        if (this.sel) { this.sel = null; this.built = null; this._draw(); return true; }
+        if (this.tab !== 'radar') { this.tab = 'radar'; this.built = null; this._draw(); return true; }
+        return false;
+      default: return false;
+    }
+  }
 }
+/* Globaler Haken für die Hülle (Android-Zurück-Taste, siehe MainActivity.kt onBackPressed).
+   Im Echt-Modus gibt es genau ein eigenes Handy (W.phones[0]); ohne Labor-Seite läuft das nie. */
+window.laborBack = function () { const ph = W.phones && W.phones[0]; return !!(ph && ph.goBack()); };
