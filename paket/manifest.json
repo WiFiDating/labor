@@ -1,7 +1,7 @@
 {
- "version": "0.0.14",
- "stand": "2026-12-16",
- "notiz": "Bugfix Profil-Vorschau: 'Ein Satz über dich' wird jetzt angezeigt, totes Feld 'Kennenlernen' entfernt, Vorschau erscheint sofort beim Öffnen des Profils (nicht erst nach Eingabe).",
+ "version": "0.0.17",
+ "stand": "2026-12-17",
+ "notiz": "Org-Rename nachgezogen: wifidating.github.io → wifilo.github.io (Share-Link, Hilfeseite, Danke-Screen).",
  "files": [
   {
    "p": "chat/index.html",
@@ -45,8 +45,8 @@
   },
   {
    "p": "labor/phone.js",
-   "sha": "fe8320f80347697126b1fec1c95c392189920b5539ce13589fe64f2fed074a0e",
-   "n": 73162
+   "sha": "0e37bbd6023e7d8171c1250d4fa641ac55bf6f32c59d9ca4344cf2216f65ef67",
+   "n": 73146
   },
   {
    "p": "labor/spiel.js",
